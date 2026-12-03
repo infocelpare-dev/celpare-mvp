@@ -38,13 +38,21 @@ type Delta = {
 };
 
 type StreamChunk = {
-  choices?: { delta?: Delta; finish_reason?: string | null }[];
+  choices?: {
+    delta?: Delta;
+    finish_reason?: string | null;
+    error?: { message?: string; code?: number };
+  }[];
   usage?: {
     prompt_tokens?: number;
     completion_tokens?: number;
     completion_tokens_details?: { reasoning_tokens?: number };
   };
-  error?: { message?: string; code?: number };
+  error?: {
+    message?: string;
+    code?: number;
+    metadata?: { error_type?: string; provider_code?: string };
+  };
 };
 
 /* Usage reported by the provider for the last streamed response. The gateway
@@ -208,10 +216,17 @@ export function createOpenAiCompatibleProvider(cfg: EndpointConfig) {
                 }
 
                 // Providers report upstream failures inside the stream, not
-                // only as an HTTP status, so this is the path that actually
-                // fires when a free endpoint is overloaded.
-                if (parsed.error?.message) {
-                  throw new Error(`${cfg.name}: ${parsed.error.message.slice(0, 200)}`);
+                // only as an HTTP status. OpenRouter can put the error at the
+                // top level or beside the first choice, including on a 200
+                // response after the stream has started.
+                const choiceError = parsed.choices?.[0]?.error;
+                const streamError = parsed.error ?? choiceError;
+                if (streamError?.message) {
+                  const code = streamError.code ? ` (${streamError.code})` : "";
+                  const type = parsed.error?.metadata?.error_type
+                    ? ` [${parsed.error.metadata.error_type}]`
+                    : "";
+                  throw new Error(`${cfg.name}${code}${type}: ${streamError.message.slice(0, 200)}`);
                 }
 
                 if (parsed.usage) {
@@ -228,6 +243,42 @@ export function createOpenAiCompatibleProvider(cfg: EndpointConfig) {
                   emitted++;
                   yield { type: "text", text };
                 }
+              }
+            }
+          }
+
+          // Some gateways finish with a final SSE frame that is not followed by
+          // the usual blank-line separator. Parse it as well, otherwise a final
+          // provider error or usage frame can be silently discarded.
+          if (buffer.trim()) {
+            for (const rawLine of buffer.split("\n")) {
+              if (!rawLine.startsWith("data:")) continue;
+              const data = rawLine.slice(5).trim();
+              if (!data || data === "[DONE]") continue;
+              let parsed: StreamChunk;
+              try {
+                parsed = JSON.parse(data);
+              } catch {
+                continue;
+              }
+              if (parsed.error?.message) {
+                const code = parsed.error.code ? ` (${parsed.error.code})` : "";
+                const type = parsed.error.metadata?.error_type
+                  ? ` [${parsed.error.metadata.error_type}]`
+                  : "";
+                throw new Error(`${cfg.name}${code}${type}: ${parsed.error.message.slice(0, 200)}`);
+              }
+              if (parsed.usage) {
+                lastUsage = {
+                  inputTokens: parsed.usage.prompt_tokens ?? 0,
+                  outputTokens: parsed.usage.completion_tokens ?? 0,
+                  reasoningTokens: parsed.usage.completion_tokens_details?.reasoning_tokens ?? 0,
+                };
+              }
+              const text = parsed.choices?.[0]?.delta?.content;
+              if (text) {
+                emitted++;
+                yield { type: "text", text };
               }
             }
           }
