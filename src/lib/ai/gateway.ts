@@ -363,8 +363,14 @@ export async function ask(input: AskInput): Promise<GatewayResponse & { identity
 
   /* The catalogue covers models too (2026-10-07). Runs for model questions as
      well, which skip the tool search above. */
+  /* Model catalogue search is useful only when the question mentions models or
+     benchmarks. Running it for every tool question adds a second Supabase RPC
+     to the already expensive retrieval branch. */
   const doModelSearch =
-    !conversational && grants.toolSearch.allowed && classification.needsToolSearch;
+    !conversational &&
+    intent.relevant &&
+    grants.toolSearch.allowed &&
+    classification.needsToolSearch;
 
   const doDeepResearch = !conversational && grants.deepResearch.allowed && wants.deepResearch;
 
@@ -510,7 +516,7 @@ export async function ask(input: AskInput): Promise<GatewayResponse & { identity
         let candidates: AskCandidates | null = null;
         const [tools, searched, evidence, catalogueModels] = await Promise.all([
           doToolSearch
-            ? askCandidates(cleaned.text, classification.topic, identity.userId).then((c) => {
+            ? askCandidates(cleaned.text, classification.topic, identity.userId, true).then((c) => {
                 candidates = c;
                 return c.citations;
               })

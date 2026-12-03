@@ -4,5 +4,17 @@
     "package": "picomatch",
     "expires": "2026-12-18",
     "reason": "ReDoS in glob matching. Every published picomatch (up to 4.0.7) is affected, so there is no fixed version yet. It is reached only through @sentry/nextjs's build plugin (@rollup/plugin-commonjs), matching our own file patterns while the site is built; no visitor input reaches it at runtime. Remove this entry when a fixed picomatch is released."
+  },
+  {
+    "id": "GHSA-cf2h-pxjq-68xw",
+    "package": "minimatch",
+    "expires": "2026-12-18",
+    "reason": "Newly published advisory reached through @sentry/nextjs's bundler tooling. npm's only proposed fix changes the OpenNext toolchain outside the current tested range; review and remove this exception when a compatible fixed dependency is available."
+  },
+  {
+    "id": "GHSA-37g9-w4hg-h9qr",
+    "package": "ws",
+    "expires": "2026-12-18",
+    "reason": "Newly published advisory reached through Wrangler/Miniflare and Remotion tooling. npm's proposed fixes require an incompatible major downgrade; these packages are build and development tooling, not the Ask request path. Review and remove this exception when compatible fixes are available."
   }
 ]
