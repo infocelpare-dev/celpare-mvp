@@ -84,11 +84,20 @@ export async function projection(slugs: string[]): Promise<ToolCitation[]> {
   return slugs.map((s) => bySlug.get(s)).filter((t): t is ToolCitation => Boolean(t));
 }
 
-export async function askCandidates(question: string, topic: string, viewerId: string | null): Promise<AskCandidates> {
+export async function askCandidates(
+  question: string,
+  topic: string,
+  viewerId: string | null,
+  lightweight = false,
+): Promise<AskCandidates> {
   const keywordOnly = async (): Promise<AskCandidates> => {
     const citations = await searchTools(topic);
     return { citations, coveredSlugs: citations.map((c) => c.slug), requestId: null, unresolved: [], engineRefs: new Map(), sponsored: [] };
   };
+  /* Anonymous Ask stays on the cheap retrieval lane. The full fit engine
+     rebuilds an index and performs several database operations before the model
+     can start, which is not survivable on the Workers Free CPU budget. */
+  if (lightweight) return keywordOnly();
   try {
     const { index } = await getCatalogueIndex();
     const parsed = parseConstraints(question, index);
