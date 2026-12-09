@@ -24,6 +24,9 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "workers_dev": false,
   "preview_urls": false,
+  "vars": {
+    "SIFALO_WEBHOOK_URL": "https://celpare.com/hooks/sifalopay"
+  },
   /* Production hostname. A zone route, not a custom domain: the apex already
      has a proxied placeholder A record (192.0.2.1) in the celpare.com zone,
      which a route sits on top of and a custom domain would have to replace.
