@@ -7,6 +7,7 @@ import { AdminLink } from "@/components/app/admin-link";
 import { BackLink } from "@/components/ui/back-link";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { ContinuePayment } from "@/components/billing/continue-payment";
 import {
   displayStatus,
   formatMoney,
@@ -64,7 +65,6 @@ type Inv = {
   status: string;
   sent_at: string;
   paid_at: string | null;
-  payment_url: string | null;
 };
 type Ev = { request_id: string; to_status: string; created_at: string };
 
@@ -83,12 +83,30 @@ const EVENT_LABEL: Record<string, string> = {
   rejected: "Not accepted",
 };
 
+const NOTICES: Record<string, { title: string; body: string }> = {
+  paid: { title: "Payment received", body: "Thank you. Your plan is shown below, and we emailed you a confirmation." },
+  pending: {
+    title: "Checking your payment",
+    body: "SifaloPay has not confirmed it yet. Your plan switches on by itself when it does. Reload this page in a minute, and do not pay again.",
+  },
+  failed: {
+    title: "The payment did not go through",
+    body: "Your plan was not switched on. Check your card details or try another card with Continue to payment below.",
+  },
+  cancelled: { title: "Payment not finished", body: "No payment was made. You can continue from the checkout below." },
+  review: {
+    title: "We are looking at your payment",
+    body: "SifaloPay has your payment, but it does not match an open checkout, so a person will check it. We will email you. Do not pay again.",
+  },
+};
+
 export default async function BillingPage({
   searchParams,
 }: {
   searchParams: Promise<{ checkout?: string }>;
 }) {
   const checkout = (await searchParams).checkout;
+  const notice = checkout && Object.hasOwn(NOTICES, checkout) ? NOTICES[checkout] : null;
   if (!isSupabaseConfigured()) redirect("/community");
   const supabase = await createClient();
   const {
@@ -112,7 +130,7 @@ export default async function BillingPage({
       .order("current_period_end", { ascending: false })
       .limit(50)
       .returns<Sub[]>(),
-    supabase.from("invoices").select("request_id, number, status, sent_at, paid_at, payment_url").limit(100).returns<Inv[]>(),
+    supabase.from("invoices").select("request_id, number, status, sent_at, paid_at").limit(100).returns<Inv[]>(),
     supabase.from("billing_events").select("request_id, to_status, created_at").order("id").limit(500).returns<Ev[]>(),
   ]);
 
@@ -131,23 +149,13 @@ export default async function BillingPage({
         <BackLink href="/settings" label="Back to settings" className="mb-5" />
         <h1 className="text-[clamp(1.6rem,4vw,2.1rem)] font-medium leading-tight tracking-[-0.03em]">Billing</h1>
 
-        {/* Back from NOWPayments. The return page proves nothing: only the
-            signed webhook confirms a payment, so this only says what to expect. */}
-        {checkout === "paid" || checkout === "partial" ? (
+        {/* Back from SifaloPay. By now the server has asked SifaloPay itself
+            (api/billing/sifalopay/return); the word in the address only picks
+            the sentence, and the plans below are read from the database. */}
+        {notice ? (
           <div role="status" className="mt-6 rounded-2xl border border-border p-5">
-            <p className="text-[15px] font-medium">
-              {checkout === "paid" ? "Payment sent. Waiting for confirmation." : "Part of the payment arrived."}
-            </p>
-            <p className="mt-1 text-[14px] text-muted">
-              {checkout === "paid"
-                ? "Your plan switches on by itself once the blockchain confirms the payment, usually within minutes. We email you when it does. Reload this page to see it."
-                : "Less than the price arrived, so the plan is not on yet. Send the rest from the same NOWPayments page, or write to billing@celpare.com."}
-            </p>
-          </div>
-        ) : checkout === "cancelled" ? (
-          <div role="status" className="mt-6 rounded-2xl border border-border p-5">
-            <p className="text-[15px] font-medium">Payment not finished</p>
-            <p className="mt-1 text-[14px] text-muted">Nothing was charged. You can pay again from the checkout below or from pricing.</p>
+            <p className="text-[15px] font-medium">{notice.title}</p>
+            <p className="mt-1 text-[14px] text-muted">{notice.body}</p>
           </div>
         ) : null}
 
@@ -214,14 +222,8 @@ export default async function BillingPage({
                           <StatusBadge label={label} />
                         </div>
                         <p className="mt-3 text-[14px]">{NEXT_STEP[label]}</p>
-                        {r.status === "awaiting_payment" && inv?.payment_url && inv.payment_url.startsWith("https://") ? (
-                          <a
-                            href={inv.payment_url}
-                            rel="noopener noreferrer"
-                            className="mt-3 inline-flex h-10 items-center rounded-full bg-primary px-5 text-[14px] font-medium text-on-primary transition-colors duration-200 hover:bg-primary-hover"
-                          >
-                            Continue to payment
-                          </a>
+                        {r.status === "awaiting_payment" && open ? (
+                          <ContinuePayment requestId={r.id} plan={planLabel(r.kind, r.plan)} />
                         ) : null}
                         {r.status === "rejected" && r.reject_reason ? (
                           <p className="mt-2 text-[14px] text-muted">Reason: {r.reject_reason}</p>
@@ -253,9 +255,8 @@ export default async function BillingPage({
             </section>
 
             <p className="mt-10 text-[13px] leading-relaxed text-muted">
-              Celpare takes payment in BTC, ETH, BNB, XRP or USDT through NOWPayments and never asks for card details, wallet keys, seed
-              phrases or payment screenshots.
-              Questions:{" "}
+              You pay by card on SifaloPay. Celpare never sees your card number and never asks for it, or for payment
+              screenshots, by email or chat. Questions:{" "}
               <Link href="mailto:billing@celpare.com" className="underline underline-offset-2">
                 billing@celpare.com
               </Link>

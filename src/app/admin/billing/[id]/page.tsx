@@ -24,17 +24,16 @@ import {
   type RequestStatus,
   type SubscriptionStatus,
 } from "@/lib/billing/catalog";
-import { coinLabel } from "@/lib/billing/coins";
+import { methodLabel } from "@/lib/billing/sifalopay";
 
 export const dynamic = "force-dynamic";
 
 /*
-  One billing request (phase CRYPTO, D256 to D262). Shows what was asked, who
-  asked, the NOWPayments invoice, every payment NOWPayments reported, and the
-  history. Payment and activation happen through the signed webhook; the only
-  steps left here are closing a checkout that will not complete, and activating
-  by hand a paid request the webhook could not activate. Old Payoneer requests
-  (D239) still render, read only.
+  One billing request (phase CARD, D277). Shows what was asked, who asked,
+  every payment SifaloPay confirmed, and the history. Payment and activation
+  happen on their own; the only steps left here are closing a checkout that
+  will not complete, and activating by hand a paid request that did not switch
+  on. Old Payoneer requests (D239) still render, read only.
 */
 
 type Row = {
@@ -87,7 +86,7 @@ export default async function BillingRequestAdminPage({ params }: { params: Prom
       .maybeSingle<Row>(),
     session.db
       .from("invoices")
-      .select("number, provider, provider_invoice_ref, payment_url, pay_currency, status, sent_at, due_at, paid_at, payment_ref")
+      .select("number, provider, provider_invoice_ref, status, sent_at, due_at, paid_at, payment_ref")
       .eq("request_id", id)
       .maybeSingle(),
     session.db
@@ -96,8 +95,8 @@ export default async function BillingRequestAdminPage({ params }: { params: Prom
       .eq("request_id", id)
       .order("id"),
     session.db
-      .from("crypto_payments")
-      .select("payment_id, status, pay_currency, pay_amount, actually_paid, outcome_amount, outcome_currency, payin_hash, updated_at")
+      .from("card_payments")
+      .select("sid, txn_type, ref_sid, status, code, method, amount, currency, updated_at")
       .eq("request_id", id)
       .order("updated_at", { ascending: false }),
   ]);
@@ -130,7 +129,7 @@ export default async function BillingRequestAdminPage({ params }: { params: Prom
   const canManage = session.can("billing.manage");
   const canVerify = session.can("billing.verify");
   const rejectable = ["pending", "under_review", "invoice_sent", "awaiting_payment", "partially_paid"].includes(r.status);
-  const crypto = inv.data?.provider === "nowpayments";
+  const card = inv.data?.provider === "sifalopay";
 
   return (
     <>
@@ -202,12 +201,11 @@ export default async function BillingRequestAdminPage({ params }: { params: Prom
                   <Field label="Celpare reference" mono>
                     {inv.data.number}
                   </Field>
-                  <Field label={crypto ? "NOWPayments invoice" : "Payoneer invoice"} mono>
-                    {inv.data.provider_invoice_ref}
-                  </Field>
-                  {crypto ? (
-                    <Field label="Coin chosen">{inv.data.pay_currency ? coinLabel(inv.data.pay_currency) : "Chosen on the NOWPayments page"}</Field>
-                  ) : null}
+                  {card ? null : (
+                    <Field label="Payoneer invoice" mono>
+                      {inv.data.provider_invoice_ref}
+                    </Field>
+                  )}
                   <Field label="Status">{inv.data.status}</Field>
                   <Field label="Sent">
                     <When iso={inv.data.sent_at} time />
@@ -223,7 +221,7 @@ export default async function BillingRequestAdminPage({ params }: { params: Prom
                     </Field>
                   ) : null}
                   {inv.data.payment_ref ? (
-                    <Field label={crypto ? "NOWPayments payment" : "Payoneer transaction"} mono>
+                    <Field label={card ? "SifaloPay payment" : "Payoneer transaction"} mono>
                       {inv.data.payment_ref}
                     </Field>
                   ) : null}
@@ -232,8 +230,8 @@ export default async function BillingRequestAdminPage({ params }: { params: Prom
             </Section>
           ) : null}
 
-          {crypto ? (
-            <Section title="Payments" lead="What NOWPayments reported, re-read from its API on every webhook.">
+          {card ? (
+            <Section title="Payments" lead="What SifaloPay answered when our server asked about each payment.">
               {pays.error ? (
                 <ErrorState what="the payments" />
               ) : (pays.data ?? []).length === 0 ? (
@@ -241,24 +239,22 @@ export default async function BillingRequestAdminPage({ params }: { params: Prom
               ) : (
                 <Panel className="px-4">
                   {(pays.data ?? []).map((p) => (
-                    <FieldList key={p.payment_id}>
-                      <Field label="Payment" mono>
-                        {p.payment_id}
+                    <FieldList key={p.sid}>
+                      <Field label={p.txn_type === "REFUND" ? "Refund" : "Payment"} mono>
+                        {p.sid}
                       </Field>
-                      <Field label="Status">{p.status}</Field>
-                      <Field label="Paid" mono>
-                        {p.actually_paid ?? 0} of {p.pay_amount ?? "?"} {coinLabel(p.pay_currency)}
-                      </Field>
-                      {p.outcome_amount != null ? (
-                        <Field label="You receive" mono>
-                          {p.outcome_amount} {String(p.outcome_currency ?? "").toUpperCase()}
+                      {p.ref_sid ? (
+                        <Field label="Refund of" mono>
+                          {p.ref_sid}
                         </Field>
                       ) : null}
-                      {p.payin_hash ? (
-                        <Field label="Transaction hash" mono>
-                          {p.payin_hash}
-                        </Field>
-                      ) : null}
+                      <Field label="Status">
+                        {p.status} ({p.code})
+                      </Field>
+                      <Field label="Paid with">{methodLabel(p.method)}</Field>
+                      <Field label="Amount" mono>
+                        {p.amount ?? "?"} {p.currency}
+                      </Field>
                       <Field label="Updated">
                         <When iso={p.updated_at} time />
                       </Field>
@@ -295,7 +291,7 @@ export default async function BillingRequestAdminPage({ params }: { params: Prom
               {r.status === "awaiting_payment" ? (
                 <>
                   <p className="text-[13px] text-muted">
-                    Waiting for the customer to pay on NOWPayments. The plan turns on by itself when the payment finishes.
+                    Waiting for the customer to pay on SifaloPay. The plan turns on by itself when the payment is confirmed.
                   </p>
                   {canManage ? (
                     <ActionForm
@@ -305,7 +301,7 @@ export default async function BillingRequestAdminPage({ params }: { params: Prom
                       tone="primary"
                       confirm={{
                         title: "Email this customer a payment link?",
-                        body: `From billing@celpare.com to the account's sign in email. It links to their Celpare billing page, where they pay ${amount} in BTC, ETH, BNB, XRP or USDT.`,
+                        body: `From billing@celpare.com to the account's sign in email. It links to their Celpare billing page, where they pay ${amount} by card.`,
                         confirmLabel: "Send email",
                       }}
                     />
@@ -315,8 +311,8 @@ export default async function BillingRequestAdminPage({ params }: { params: Prom
 
               {r.status === "partially_paid" ? (
                 <p className="text-[13px] text-muted">
-                  Less than {amount} arrived, so nothing was switched on. Settle it with the customer in NOWPayments
-                  (refund, or ask them to send the rest), then close this request with the reason.
+                  Less than {amount} arrived, so nothing was switched on. Settle it with the customer, then
+                  close this request with the reason.
                 </p>
               ) : null}
 
@@ -379,7 +375,7 @@ export default async function BillingRequestAdminPage({ params }: { params: Prom
                     tone="danger"
                     requireReason
                     reasonLabel="Reason, shown to the customer"
-                    reasonHint="For example: part payment refunded on 10 November. The open NOWPayments invoice is voided here; refunds are sent from NOWPayments."
+                    reasonHint="For example: the customer changed their mind. Refunds are made in the SifaloPay portal, not here."
                   />
                 </div>
               ) : null}

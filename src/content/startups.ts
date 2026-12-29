@@ -100,7 +100,7 @@ export const TRUST_POINTS: { title: string; body: string }[] = [
 const STARTUP_FAQ_ALL: { q: string; a: string }[] = [
   {
     q: "Is listing my AI tool free?",
-    a: "Yes. The free developer plan lists up to 2 tools. Pro and Elite add more tools, analytics, better placement and, on Elite, the blue tick. Paid plans are coming soon.",
+    a: "Yes. The free developer plan lists up to 2 tools. Pro and Elite add more tools, analytics, better placement and, on Elite, the blue tick.",
   },
   {
     q: "How long does a listing review take?",
@@ -108,7 +108,7 @@ const STARTUP_FAQ_ALL: { q: string; a: string }[] = [
   },
   {
     q: "Can I pay to rank higher?",
-    a: "No. Organic results are ranked by how well a tool fits the question. Sponsored placement is separate: coming soon, always labelled Sponsored, and only shown when the tool matches what was asked.",
+    a: "No. Organic results are ranked by how well a tool fits the question. Sponsored placement is separate: always labelled Sponsored, and only shown when the tool matches what was asked.",
   },
   {
     q: "I cannot code. Is Celpare still useful?",

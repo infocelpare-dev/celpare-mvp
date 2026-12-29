@@ -14,7 +14,7 @@ import {
   buildStages,
   startupFaq,
 } from "@/content/startups";
-import { arePaidPlansOn } from "@/lib/platform/settings";
+import { arePaidPlansOn, isBillingOpen } from "@/lib/platform/settings";
 
 export const metadata: Metadata = {
   title: "Grow your startup",
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 export default async function StartupsPage() {
   /* Read when the page is built (it is static), so turning the paid plans
      switch on or off shows here on the next deploy (D271). */
-  const plansOn = await arePaidPlansOn();
+  const [plansOn, billingOpen] = await Promise.all([arePaidPlansOn(), isBillingOpen()]);
   const BUILD_STAGES = buildStages(plansOn);
   const STARTUP_FAQ = startupFaq(plansOn);
   return (
@@ -108,7 +108,7 @@ export default async function StartupsPage() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-[16px] font-medium">{p.name}</p>
-                    {p.monthlyCents > 0 ? (
+                    {p.monthlyCents > 0 && !billingOpen ? (
                       <span className="rounded-full border border-border px-2.5 py-0.5 text-[12px] text-muted">Coming soon</span>
                     ) : null}
                   </div>
@@ -154,7 +154,9 @@ export default async function StartupsPage() {
               <article id="sponsored" className="flex flex-col rounded-[20px] border border-border bg-surface p-6 sm:p-7">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-[20px] font-medium tracking-[-0.02em]">Sponsored placement</h3>
-                  <span className="rounded-full border border-border px-2.5 py-0.5 text-[12px] text-muted">Coming soon</span>
+                  {billingOpen ? null : (
+                    <span className="rounded-full border border-border px-2.5 py-0.5 text-[12px] text-muted">Coming soon</span>
+                  )}
                 </div>
                 <p className="mt-2 font-display text-[26px] font-medium tracking-[-0.02em]">
                   {formatUsd(SPONSORSHIP_PRICE_CENTS)}
@@ -242,7 +244,7 @@ export default async function StartupsPage() {
           <Container>
             <SectionHead
               title="Plans for building with Celpare"
-              subtitle="Your personal plan. Paid plans are coming soon; everything on Free works today."
+              subtitle={billingOpen ? "Your personal plan. Start free, and upgrade when you need more." : "Your personal plan. Paid plans are coming soon; everything on Free works today."}
             />
             <ul className="mx-auto grid max-w-[880px] grid-cols-1 gap-4 sm:grid-cols-3">
               {INDIVIDUAL_PLANS.map((p) => (
@@ -255,7 +257,7 @@ export default async function StartupsPage() {
                     )}
                   </p>
                   <p className="mt-2 text-[14px] leading-relaxed text-muted">{p.tagline}</p>
-                  {p.monthlyCents === 0 ? null : (
+                  {p.monthlyCents === 0 || billingOpen ? null : (
                     <p className="mt-3 text-[13px] text-muted">Coming soon</p>
                   )}
                 </li>

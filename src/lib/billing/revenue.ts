@@ -4,7 +4,7 @@ import { planLabel, type BillingKind, type BillingPeriod } from "./catalog";
   Revenue, MRR and ARR for /admin/revenue (phase STAT, D265). Pure, integer
   cents throughout, so the tests can pin every number.
 
-  WHAT COUNTS. Only money that arrived: a request the NOWPayments webhook marked
+  WHAT COUNTS. Only money that arrived: a request the SifaloPay payment check marked
   paid. A plan granted by hand on the account page has no invoice and is not
   revenue. Nothing renews by itself (D256), so "recurring" here means the
   monthly value of the paid plans running today: a yearly plan counts a twelfth
@@ -172,7 +172,7 @@ export function checkoutFunnel(
   let started = 0;
   let paid = 0;
   for (const r of requests) {
-    if (r.provider !== "nowpayments") continue;
+    if (r.provider !== "sifalopay") continue;
     if (new Date(r.created_at).getTime() < since) continue;
     started += 1;
     if (r.status === "paid") paid += 1;

@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
   Revenue, MRR and ARR (phase STAT, D265).
 
   Read as the admin, through RLS and billing.read, from the same tables the
-  NOWPayments webhook writes. Nothing here is estimated (D13, D30): a figure is
+  SifaloPay payment check writes. Nothing here is estimated (D13, D30): a figure is
   money that arrived, or the monthly value of a paid plan running today. Plans
   granted by hand have no invoice and are left out on purpose.
 
@@ -178,7 +178,7 @@ export default async function AdminRevenuePage() {
         </TableWrap>
       </Section>
 
-      <Section title="Checkout funnel, 90 days" lead="Crypto checkouts opened on Celpare and how many were paid.">
+      <Section title="Checkout funnel, 90 days" lead="Card checkouts opened on Celpare and how many were paid.">
         <Panel title="From checkout to paid">
           <Funnel
             steps={[
