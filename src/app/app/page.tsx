@@ -38,7 +38,10 @@ export default async function AppPage({ searchParams }: PageProps<"/app">) {
       const state = await getOnboarding(db);
       if (state && !state.onboardedAt) redirect(withNext("/welcome", next));
 
-      const due = (await cookies()).get(PLANS_COOKIE)?.value === "1";
+      /* Somebody on the way back to something is not stopped at the plans: a
+         question asked before logging in was lost there. The cookie stays, so
+         the plans still show on a login with nowhere to return to. */
+      const due = !returnPath(next) && (await cookies()).get(PLANS_COOKIE)?.value === "1";
       if (due && (await arePaidPlansOn()) && isFreeForPlans(await getViewerPlans(db, user.id))) redirect("/plans");
     }
   }

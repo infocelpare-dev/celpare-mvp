@@ -107,7 +107,7 @@ export async function POST(request: NextRequest) {
 
   if (!result.ok) {
     const status =
-      result.kind === "rate_limited" ? 429 : result.kind === "error" ? 503 : 400;
+      result.kind === "sign_in" ? 401 : result.kind === "rate_limited" ? 429 : result.kind === "error" ? 503 : 400;
 
     const response = NextResponse.json(
       { error: result.message, kind: result.kind, resetsAt: result.resetsAt ?? null },

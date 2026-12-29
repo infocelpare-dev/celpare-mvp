@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { cleanRef, CRYPTO, GOALS, HEARD_FROM, ROLES, STEPS } from "../options";
+import { AUDIENCE_ROLE, cleanRef, CRYPTO, GOALS, HEARD_FROM, ROLES } from "../options";
+import { PENDING_KEY, PENDING_MAX_AGE, peekQuestion, QUESTIONS, stashQuestion, takeQuestion } from "../questions";
+import { classify } from "../../ai/classify";
+import { looksLikeAboutCelpare, searchDocs } from "../../ai/celpare-docs";
 import { declaredFrom, declaredWeight, hasDeclared, NO_DECLARED, PRIOR } from "../prior";
 import { declaredRelevance } from "../../community/intelligence/features";
 import type { ContentItem } from "../../community/intelligence/types";
@@ -25,8 +28,49 @@ describe("Options", () => {
     for (const k of ["everyday", "professional", "hobbyist", "curious"]) assert.ok(keys.includes(k), k);
   });
 
-  it("asks seven questions in order", () => {
-    assert.deepEqual([...STEPS], ["role", "goals", "interests", "tools", "crypto", "heard", "people"]);
+  it("asks one thing after sign up, stored as an existing role (D279)", () => {
+    const keys = ROLES.map((r) => r.key as string);
+    assert.deepEqual(Object.keys(AUDIENCE_ROLE), Object.keys(QUESTIONS));
+    for (const role of Object.values(AUDIENCE_ROLE)) assert.ok(keys.includes(role), role);
+  });
+
+  it("only suggests questions Ask Celpare answers, decided without a model call", async () => {
+    for (const q of Object.values(QUESTIONS).flat()) {
+      const c = await classify(q);
+      assert.equal(c.inScope, true, q);
+      assert.match(c.reason, /local check/, q);
+    }
+  });
+
+  it("answers how to submit a tool from the docs", () => {
+    const q = "How do I submit my tool on Celpare?";
+    assert.ok(QUESTIONS.developer.includes(q));
+    assert.ok(looksLikeAboutCelpare(q));
+    assert.equal(searchDocs(q)[0]?.id, "submitting");
+  });
+
+  it("carries a question once, through log in, and forgets an old one", () => {
+    const data = new Map<string, string>();
+    const store = {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+    };
+    stashQuestion("  Cursor & <b>Codex</b>? ", store, 1000);
+    assert.equal(peekQuestion(store, 1000), "Cursor & <b>Codex</b>?");
+    assert.equal(takeQuestion(store, 1000), "Cursor & <b>Codex</b>?");
+    assert.equal(takeQuestion(store, 1000), null);
+
+    stashQuestion("old", store, 1000);
+    assert.equal(peekQuestion(store, 1001 + PENDING_MAX_AGE), null);
+    assert.equal(data.size, 0);
+
+    stashQuestion("x".repeat(900), store, 1000);
+    assert.equal(takeQuestion(store, 1000)?.length, 500);
+    for (const bad of ["not json", "{}", "null", '{"q":1,"at":1}', '{"q":"future","at":9999}']) {
+      data.set(PENDING_KEY, bad);
+      assert.equal(takeQuestion(store, 1000), null, bad);
+    }
   });
 
   it("asks about crypto with exactly yes and no (founder 2026-11-24)", () => {

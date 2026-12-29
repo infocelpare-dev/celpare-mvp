@@ -146,6 +146,7 @@ export type Classification = {
 /* Why a request stopped, when it stopped early. Mirrors the status column on
    public.ai_usage_records. */
 export type RefusalKind =
+  | "sign_in"
   | "refused_scope"
   | "rate_limited"
   | "filtered"

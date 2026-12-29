@@ -16,6 +16,7 @@ const hook = `
     const relative = specifier.startsWith("./") || specifier.startsWith("../");
     if (relative && !EXTS.some((e) => specifier.endsWith(e))) {
       try { return await next(specifier + ".ts", context); } catch {}
+      try { return await next(specifier + "/index.ts", context); } catch {}
     }
     return next(specifier, context);
   }

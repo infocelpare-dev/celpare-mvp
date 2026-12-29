@@ -12,7 +12,7 @@ export const privacy: Doc = {
   title: "Privacy Policy",
   description:
     "What personal data Celpare collects, why, who processes it, how long it is kept, and how to see, download or delete it.",
-  version: "1.8",
+  version: "1.9",
   effective: "2026-12-29",
   summary: [
     "We collect what you give us (your account, profile, posts, messages and questions) and what using Celpare produces (searches, views, devices). We do not sell it and we run no advertising trackers.",
@@ -40,10 +40,10 @@ export const privacy: Doc = {
           list: [
             "Account: your name, email address and password (stored only as a hash by our authentication provider). If you sign in with Google, Google shares your name, email address and profile picture with us.",
             "Profile: username, bio, location, website, interests, skills, profile picture, and your privacy choices. Whatever you put in your profile is yours to leave blank.",
-            "Questions after sign up: what best describes you, what you want to do on Celpare, the categories and topics you are interested in, the AI tools you already use, whether you use crypto, and where you heard about Celpare. Every question can be skipped. Your answers are private: they are not on your profile, and you can change them in Settings.",
+            "One question after sign up: whether you use AI or build it. You can skip it. In Settings you can also add what you want to do on Celpare, the categories and topics you are interested in and the AI tools you already use. Accounts made before 29 December 2026 may also have answered whether they use crypto and where they heard about Celpare; we keep those answers with the account. All of these are private: they are not on your profile.",
             "Content: posts, photos and videos, comments, replies, likes, reposts, saves, follows, collections, reviews and reactions to tools.",
             "Direct messages: the text, photos, videos, voice notes and TXT or CSV files you send, and who you send them to.",
-            "Ask Celpare: the questions you ask and the answers you receive. If you are signed in and have history switched on, the conversation is saved to your account. If you are signed out, nothing is saved.",
+            "Ask Celpare: the questions you ask and the answers you receive. If you are signed in and have history switched on, the conversation is saved to your account. Asking needs an account.",
             "Developers: your developer profile, the tools and models you submit with their descriptions, media, links and contact email, verification requests, launches, and sponsorship requests.",
             "Reports you file about content or tools, and anything you write to us by email.",
             "The waitlist and demo request forms: your email address.",
@@ -164,7 +164,7 @@ export const privacy: Doc = {
             rows: [
               ["Account and profile", "Until you delete your account"],
               ["Posts, comments, messages, saves, collections", "Until you delete them, or your account"],
-              ["Ask Celpare chats", "Until you delete the chat or your account. Signed out questions, and questions with history switched off, are not saved"],
+              ["Ask Celpare chats", "Until you delete the chat or your account. Questions with history switched off are not saved"],
               ["Searches, views and feed activity", "While your account exists. When you delete it, these records are kept only with your account removed from them, as anonymous statistics"],
               ["Devices and security events", "While your account exists, deleted with it"],
               ["Ask Celpare usage records (plan, features used, answer size)", "While your account exists, deleted with it"],
@@ -240,6 +240,7 @@ export const privacy: Doc = {
     },
   ],
   changes: [
+    { version: "1.9", date: "2026-12-29", note: "We now ask one question after sign up instead of seven, and no longer ask about crypto or where you heard about Celpare. Ask Celpare now needs an account." },
     { version: "1.8", date: "2026-12-29", note: "Paid plans are paid by card through SifaloPay instead of crypto: what payment data we keep, and that we never keep a card number." },
     { version: "1.7", date: "2026-11-24", note: "The questions after sign up now also ask whether you use crypto (yes or no). It can be skipped and stays private like the other answers." },
     { version: "1.6", date: "2026-11-15", note: "Added masked session recordings: what they show, that text and form fields are hidden before they leave your browser, who receives them, and how to opt out." },

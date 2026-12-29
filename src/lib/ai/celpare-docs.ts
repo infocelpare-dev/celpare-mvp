@@ -60,19 +60,19 @@ export const CELPARE_DOCS: DocSection[] = [
     id: "ask-limits",
     title: "Assistant usage limits",
     keywords: ["how many messages", "limit", "run out", "rate limit", "quota", "daily", "reset", "used up"],
-    body: `Message limits are per day and reset at midnight. Signed out visitors get 5 questions a day and their chats are not saved. Free accounts get 25 a day, Pro 150 and Premium 500. Longer answers and more conversation history come with the higher plans. Searching the Celpare catalogue is always on, including signed out. Web search is available to any account, on any plan. Deep match, which compares catalogue tools and checks the web before giving the best fit or a build roadmap, is Premium only.`,
+    body: `Message limits are per day and reset at midnight. Asking needs an account, which is free to create. Free accounts get 25 a day, Pro 150 and Premium 500. Longer answers and more conversation history come with the higher plans. Searching the Celpare catalogue is always on. Web search is available to any account, on any plan. Deep match, which compares catalogue tools and checks the web before giving the best fit or a build roadmap, is Premium only.`,
   },
   {
     id: "accounts",
     title: "Accounts and signing in",
     keywords: ["sign up", "signup", "log in", "login", "account", "register", "google", "password", "verify"],
-    body: `You can use Celpare signed out, including the assistant, but nothing is saved. Creating an account lets Celpare keep your chats and saved tools. Sign up with Google, or with a name, email and password confirmed by a six digit code. There is one account type for everybody; developer mode is a switch on your profile rather than a separate signup. Turning it on opens a developer workspace where you can submit AI tools and models to the catalogue and track their review. Every submission is reviewed by Celpare before it is published, and a developer cannot approve or verify their own. Submission forms are being built. You cannot turn developer mode off once you have submitted something. Your profile lives at /profile and its public version at /u/your-username, which anyone can read signed out. You can set a display name, username, bio, location, website, AI interests and skills, and follow other people. What you save and what you like are private to you. Profile pictures cannot be uploaded yet: it is the picture from the account you signed in with, or your initials.`,
+    body: `You can look around Celpare signed out: the feed, Explore, Compare and every tool and model page. Asking the assistant needs a free account, which also keeps your chats and saved tools. Sign up with Google, or with a name, email and password confirmed by a six digit code. There is one account type for everybody; developer mode is a switch on your profile rather than a separate signup. Turning it on opens a developer workspace where you can submit AI tools and models to the catalogue and track their review. Every submission is reviewed by Celpare before it is published, and a developer cannot approve or verify their own. You cannot turn developer mode off once you have submitted something. Your profile lives at /profile and its public version at /u/your-username, which anyone can read signed out. You can set a display name, username, bio, location, website, AI interests and skills, and follow other people. What you save and what you like are private to you. Profile pictures cannot be uploaded yet: it is the picture from the account you signed in with, or your initials.`,
   },
   {
     id: "submitting",
     title: "Listing a tool on Celpare",
-    keywords: ["submit", "list my tool", "add my tool", "developer", "publish", "get listed", "my product"],
-    body: `Developers will be able to submit tools for review, with a pipeline of pending, changes required, approved and rejected. Every catalogue record stores where it came from and when it was added. Submissions are not open yet: the current catalogue is curated by Celpare.`,
+    keywords: ["submit", "my tool on celpare", "list my tool", "add my tool", "developer", "publish", "get listed", "my product"],
+    body: `Submissions are open. To list a tool: 1. Create a Celpare account or log in. 2. Turn on developer mode on your profile and accept the developer terms. 3. Open the developer workspace at /developer and choose Submit a tool (/developer/submit). 4. Fill in the basic information, the links and media, then review and submit. AI models are submitted from the same workspace. Celpare reviews every submission before it is published, and you can follow its status there: pending, changes required, approved or rejected.`,
   },
   {
     id: "catalogue",

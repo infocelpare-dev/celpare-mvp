@@ -28,8 +28,11 @@ import { withNext } from "@/lib/auth/return-to";
 
 const OPEN_EVENT = "celpare:sign-in-prompt";
 
-export function openSignInPrompt() {
-  window.dispatchEvent(new Event(OPEN_EVENT));
+/* What the prompt says when "Join Celpare to continue" is not enough. */
+export type PromptText = { title: string; body?: string };
+
+export function openSignInPrompt(text?: PromptText) {
+  window.dispatchEvent(new CustomEvent<PromptText | undefined>(OPEN_EVENT, { detail: text }));
 }
 
 export function SignInPromptHost() {
@@ -39,9 +42,11 @@ export function SignInPromptHost() {
      (lib/auth/return-to.ts). Read when it opens: the root layout keeps this
      component across client navigations. */
   const [here, setHere] = useState<string | undefined>(undefined);
+  const [text, setText] = useState<PromptText | undefined>(undefined);
 
   useEffect(() => {
-    const onOpen = () => {
+    const onOpen = (e: Event) => {
+      setText((e as CustomEvent<PromptText | undefined>).detail ?? undefined);
       setHere(`${window.location.pathname}${window.location.search}${window.location.hash}`);
       setOpen(true);
     };
@@ -84,8 +89,9 @@ export function SignInPromptHost() {
           id="sign-in-prompt-title"
           className="pe-10 pt-2 text-[20px] font-medium tracking-[-0.02em]"
         >
-          Join Celpare to continue
+          {text?.title ?? "Join Celpare to continue"}
         </h2>
+        {text?.body ? <p className="mt-2 text-[15px] leading-relaxed text-muted">{text.body}</p> : null}
 
         <div className="mt-6 space-y-3">
           {/* Closed on tap: the dialog lives in the root layout, which a client
