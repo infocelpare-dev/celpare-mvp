@@ -197,9 +197,12 @@ export default async function ComparePage({
   const debug = run && debugAllowed({ requested: debugRequested, signedIn, isAdmin }) ? buildDebug(run) : null;
 
   /* A crawler walking compare addresses is not a comparison anybody made: it
-     wrote 1.1 million rows in 10 days (2026-11-20). Only checked when there is
-     something to record, so the prebuilt empty page never reads headers. */
-  if (ready && !(await fromCrawler())) {
+     wrote 1.1 million rows in 10 days (2026-11-20). The user agent check alone
+     was not enough: crawlers with a browser user agent wrote 65,000 signed out
+     rows on 2026-11-25 against 0 signed out rows from a real visitor action, so
+     a server render records views for signed in people only. Only checked when
+     there is something to record, so the prebuilt empty page never reads headers. */
+  if (ready && userId && !(await fromCrawler())) {
     /* Not awaited: telemetry never holds up a render. */
     void recordCompareEvents({
       userId,
