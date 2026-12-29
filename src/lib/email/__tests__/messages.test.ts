@@ -125,14 +125,14 @@ describe("demo", () => {
   });
 });
 
-describe("billing (phase CRYPTO)", () => {
+describe("billing (phase CARD)", () => {
   const input = { plan: "Pro", period: "Monthly", amount: "$7.99", invoiceNumber: "CP-2026-0001", endsOn: "7 December 2026" };
 
-  it("confirms the payment, never asks for wallet keys or card details, and names the end date", () => {
+  it("confirms the payment, never asks for card details, and names the end date", () => {
     const e = billingActivatedEmail(input);
     assert.equal(e.kind, "billing");
     assert.match(e.text, /payment is confirmed/);
-    assert.match(e.text, /never asks for card details, wallet keys, seed phrases/);
+    assert.match(e.text, /never asks for card details or payment screenshots/);
     assert.match(e.text, /7 December 2026/);
     assert.match(e.text, /CP-2026-0001/);
     assert.match(e.text, /renews automatically/);
@@ -144,8 +144,8 @@ describe("billing (phase CRYPTO)", () => {
     assert.equal(e.kind, "billing");
     assert.match(e.subject, /^Finish paying for Pro/);
     assert.match(e.html, /\/settings\/billing/);
-    assert.doesNotMatch(e.html, /nowpayments\.io/);
-    assert.match(e.text, /BTC, ETH, BNB, XRP or USDT/);
+    assert.doesNotMatch(e.html, /pay\.sifalo/);
+    assert.match(e.text, /by card/);
     assert.match(e.text, /\$7\.99/);
     assert.doesNotMatch(billingPaymentLinkEmail({ ...input, plan: "Pro\r\nBcc: x@y.z" }).subject, /[\r\n]/);
   });
@@ -158,14 +158,15 @@ describe("billing (phase CRYPTO)", () => {
   });
 
   it("alerts billing@ per event, with the payment and a link to the request", () => {
-    const base = { ...input, billingName: "A <b>", billingEmail: "a@example.com", country: "KE", requestId: "abc", paymentId: "123", paid: "7.99 USDTTRC20" };
+    const base = { ...input, billingName: "A <b>", billingEmail: "a@example.com", country: "KE", requestId: "abc", paymentId: "123", paid: "7.99 USD, Card" };
     const paid = billingAlertEmail({ ...base, event: "paid" });
     assert.equal(paid.kind, "billing_alert");
     assert.match(paid.subject, /^Paid: /);
     assert.match(paid.html, /\/admin\/billing\/abc/);
-    assert.match(paid.text, /7\.99 USDTTRC20/);
+    assert.match(paid.text, /7\.99 USD, Card/);
     assert.doesNotMatch(paid.html, /<b>/);
-    assert.match(billingAlertEmail({ ...base, event: "partial" }).text, /Nothing was switched on/);
+    assert.match(billingAlertEmail({ ...base, event: "duplicate" }).subject, /^Refund needed: /);
+    assert.match(billingAlertEmail({ ...base, event: "not_activated" }).subject, /^Action needed: /);
     assert.match(billingAlertEmail({ ...base, event: "mismatch" }).subject, /^Check payment: /);
     assert.match(billingAlertEmail({ ...base, event: "refunded" }).subject, /^Refunded: /);
   });

@@ -12,8 +12,8 @@ export const privacy: Doc = {
   title: "Privacy Policy",
   description:
     "What personal data Celpare collects, why, who processes it, how long it is kept, and how to see, download or delete it.",
-  version: "1.7",
-  effective: "2026-11-24",
+  version: "1.8",
+  effective: "2026-12-29",
   summary: [
     "We collect what you give us (your account, profile, posts, messages and questions) and what using Celpare produces (searches, views, devices). We do not sell it and we run no advertising trackers.",
     "Your posts, comments and public profile are visible to anyone. Your email, messages, Ask Celpare chats, searches and devices are not.",
@@ -57,7 +57,7 @@ export const privacy: Doc = {
             "Voice search: only when you press the microphone in search. If voice search is switched on for signed in accounts, your recording is sent to Google Cloud Speech-to-Text (in the EU for English, the Netherlands for Somali) to be turned into text, then discarded: Celpare does not store the audio or the transcript, and has not opted in to Google's speech data logging, so Google uses the audio only to provide the transcription. Otherwise your browser's own speech recognition is used, which in Chrome and Edge sends the audio to Google or Microsoft under their terms. Either way Celpare receives only the text, and it is searched like typed text.",
             "Comment activity: which comments were shown to you and in what position, and comments you liked, replied to, hid, marked Not interested or reported. We use these only to order comments for you. Nobody else can see them.",
             "Ask Celpare usage: how many questions you asked, which features were used (catalogue search, web search, research) and the size of each answer, so plan limits can be applied.",
-            "Billing, only if you buy a paid plan: the name and email for your receipt, your country, and if you give them your company, billing address and tax number; the plan, price and dates; the NOWPayments invoice and payment ids, the coin, network and amount paid, and the blockchain transaction id; and each status change. We use these to confirm the payment, run your plan and handle refunds. Because they are financial records, we keep them after you delete your account for as long as the law requires accounting records to be kept, without linking them to a Celpare account.",
+            "Billing, only if you buy a paid plan: the name and email for your receipt, your country, and if you give them your company, billing address and tax number; the plan, price and dates; the SifaloPay payment id, the amount, and whether you paid by card or mobile money; and each status change. We use these to confirm the payment, run your plan and handle refunds. Because they are financial records, we keep them after you delete your account for as long as the law requires accounting records to be kept, without linking them to a Celpare account.",
             "Devices and security: a random browser id stored in a cookie, the browser and operating system from your user agent, and for security events the IP address. We use these to tell you about a new login (that email shows the browser and a partly masked network address) and to protect accounts.",
             "Errors: if something breaks, an error report with technical details about the page and browser. It never includes the content of your posts, messages or questions.",
             "Visits: which Celpare pages are opened, the site that linked you here, your country, and your browser and operating system. We also count sign ups, Ask Celpare questions (never their words), checkouts and payments with their plan and price. When you are signed out you are counted under an id that changes every day and is made on our server from your network address and browser, so the address itself is never sent; when signed in, under your account id. These events go to Statsig, our product analytics provider. Nothing is stored in your browser for this, and a browser that sends Global Privacy Control or Do Not Track is not counted.",
@@ -68,7 +68,7 @@ export const privacy: Doc = {
         {
           list: [
             "We do not use advertising trackers or analytics cookies, and we do not build an advertising profile of you.",
-            "We do not collect your precise location, contacts, or payment card or bank details. Paid plans are paid in crypto (BTC, ETH, BNB, XRP or USDT) through NOWPayments, which handles the payment under its own privacy policy. Celpare never sees your wallet keys. A blockchain transaction is public by nature: anyone can see the sending address, the amount and the time on the blockchain, though not that it was for Celpare.",
+            "We do not collect your precise location, contacts, or payment card or bank details. Paid plans are paid on a page run by SifaloPay, which collects your card details and handles the payment itself. SifaloPay tells us whether a payment succeeded, its amount and how it was paid. We do not keep the card or account number, not even part of it.",
             "We do not ask for your date of birth.",
           ],
         },
@@ -240,6 +240,7 @@ export const privacy: Doc = {
     },
   ],
   changes: [
+    { version: "1.8", date: "2026-12-29", note: "Paid plans are paid by card through SifaloPay instead of crypto: what payment data we keep, and that we never keep a card number." },
     { version: "1.7", date: "2026-11-24", note: "The questions after sign up now also ask whether you use crypto (yes or no). It can be skipped and stays private like the other answers." },
     { version: "1.6", date: "2026-11-15", note: "Added masked session recordings: what they show, that text and form fields are hidden before they leave your browser, who receives them, and how to opt out." },
     { version: "1.5", date: "2026-11-11", note: "Visits and product events are counted without cookies and sent to Statsig: what is counted, the daily id for signed out visitors, and how to opt out." },

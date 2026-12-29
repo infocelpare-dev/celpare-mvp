@@ -110,7 +110,7 @@ export async function track(
 
 /*
   An event about a person that did not come from their browser: a payment
-  webhook is sent by NOWPayments, so the request's address and country are
+  webhook is sent by SifaloPay, so the request's address and country are
   theirs, not the customer's. The account id is the only identity, and the
   country is the one the customer gave at checkout. Call it inside after().
 */

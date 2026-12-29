@@ -8,7 +8,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { SegmentedLinks } from "@/components/pricing/segmented-links";
-import { PlanCard, type PlanAction } from "@/components/pricing/plan-card";
+import { PlanCard } from "@/components/pricing/plan-card";
+import { resolvePlanAction } from "@/lib/pricing/action";
 import { SponsoredAddon } from "@/components/pricing/sponsored-addon";
 import {
   bestYearlyPercent,
@@ -18,7 +19,7 @@ import {
   type PricingPlan,
 } from "@/lib/pricing/plans";
 
-const ICONS: Record<Audience, LucideIcon[]> = {
+export const PLAN_ICONS: Record<Audience, LucideIcon[]> = {
   individual: [Compass, Zap, FlaskConical],
   developers: [Code, Rocket, BadgeCheck],
 };
@@ -65,21 +66,15 @@ export function PlanPicker({
   signedIn: boolean;
   /* The plan this account is on for this audience; null when unknown. */
   currentId: string | null;
-  /* Paid plans can be bought in crypto (phase CRYPTO, isBillingOpen). */
+  /* Paid plans can be bought by card (phase CARD, isBillingOpen). */
   billingOpen?: boolean;
 }) {
   const { plans } = plansFor(audience);
   const bestSaving = bestYearlyPercent(plans);
   const href = (a: Audience, b: Billing) => planHref(base, a, b, defaultAudience);
 
-  const actionFor = (p: PricingPlan, index: number): PlanAction => {
-    const paid = p.monthlyCents > 0;
-    if (!signedIn) return !paid || billingOpen ? "sign-in" : "coming-soon";
-    if (p.id === currentId) return "current";
-    const currentIndex = plans.findIndex((x) => x.id === currentId);
-    if (currentIndex > index) return "included";
-    return billingOpen ? "request" : "coming-soon";
-  };
+  const actionFor = (p: PricingPlan, index: number) =>
+    resolvePlanAction({ plan: p, index, plans, signedIn, currentId, billingOpen });
 
   const requestHref = (p: PricingPlan) =>
     `/settings/billing/request?kind=${audience === "developers" ? "developer" : "individual"}&plan=${encodeURIComponent(p.id)}&period=${billing}`;
@@ -115,7 +110,7 @@ export function PlanPicker({
           <PlanCard
             key={p.id}
             plan={p}
-            icon={ICONS[audience][i]}
+            icon={PLAN_ICONS[audience][i]}
             billing={billing}
             action={actionFor(p, i)}
             requestHref={requestHref(p)}
@@ -132,7 +127,7 @@ export function PlanPicker({
       >
         <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
         {billingOpen
-          ? "Pay in BTC, ETH, BNB, XRP or USDT through NOWPayments. Prices in USD, charged as the same value in the coin you choose. Nothing renews automatically."
+          ? "Pay by debit or credit card through SifaloPay. Prices in USD. Nothing renews automatically."
           : "Paid plans open soon. Prices in USD."}
       </p>
     </>

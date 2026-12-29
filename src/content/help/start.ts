@@ -91,16 +91,24 @@ export const yourData: Doc = {
 export const plans: Doc = {
   slug: "plans",
   title: "Is Celpare free?",
-  description: "Celpare is free while paid plans are paused. The one paid thing now is sponsoring a tool.",
-  version: "2.0",
-  effective: "2026-11-20",
+  description: "What the Free plan includes, and what the paid plans add.",
+  version: "3.0",
+  effective: "2026-12-29",
   sections: [
     {
       id: "today",
       heading: "Today",
       blocks: [
-        "Paid plans are paused right now, so everyone is on Free. Your daily Ask Celpare allowance is shown at the top of [Settings](/settings) and resets at midnight.",
+        "Yes. Every account starts on the Free plan and can stay on it. Your plan and your daily Ask Celpare allowance are shown at the top of [Settings](/settings). The allowance resets at midnight.",
         "Signed out, you can ask a few questions a day without an account. Nothing you ask while signed out is saved.",
+      ],
+    },
+    {
+      id: "plans",
+      heading: "Paid plans",
+      blocks: [
+        "The [pricing page](/pricing) shows Pro and Premium for people. With Developer Mode on it also shows Pro and Elite for developers. You pay by debit or credit card on a SifaloPay page, for one month or one year at a time. Nothing renews by itself.",
+        "You can ask for a full refund within 24 hours of the payment. The [Paid Plans Terms](/legal/paid-plans) apply.",
       ],
     },
     {

@@ -13,32 +13,29 @@ import {
   isCountryCode,
   isOnSale,
   isPaidPlan,
-  periodLabel,
   periodsFor,
-  planLabel,
   type BillingKind,
   type BillingPeriod,
 } from "@/lib/billing/catalog";
-import { coinLabel, isPayCoin } from "@/lib/billing/coins";
-import { createInvoice, isNowpaymentsUrl, nowpaymentsConfigured } from "@/lib/billing/nowpayments";
 import { activationEmailInfo, requestSummary } from "@/lib/billing/notify";
+import { settleOrder } from "@/lib/billing/settle";
+import { createCheckout, isRequestId, isSifaloCheckoutUrl, sifaloConfigured } from "@/lib/billing/sifalopay";
 import { emailBillingCustomer, emailBillingPaymentLink } from "@/lib/email/dispatch";
 import { siteUrl } from "@/lib/email/layout";
 import { track } from "@/lib/statsig/server";
 import { createAdminClient, hasServiceRole } from "@/lib/supabase/admin";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
-import { arePaidPlansOn } from "@/lib/platform/settings";
+import { arePaidPlansOn, isBillingOpen } from "@/lib/platform/settings";
 
 /*
-  Billing actions (phase CRYPTO, D256 to D260; Payoneer, D239, is gone).
+  Billing actions (phase CARD, D277; crypto, D256, and Payoneer, D239, are gone).
 
   Every write is a database function that checks who is calling and moves a
-  request one allowed step (migrations billing_manual_v1, crypto_billing_v1).
-  These actions only validate the form, call that function, open the
-  NOWPayments page, and explain refusals in plain words. Nothing here decides a
-  price, a status or who may act: the database does. Payment is confirmed only
-  by the signed webhook (app/api/billing/nowpayments/ipn), never by a page the
-  customer returns to.
+  request one allowed step (migrations billing_manual_v1, card_billing_v1).
+  These actions only validate the form, call that function, open the SifaloPay
+  page, and explain refusals in plain words. Nothing here decides a price, a
+  status or who may act: the database does. A payment counts only when
+  SifaloPay confirms it to our server (lib/billing/settle.ts).
 */
 
 export type BillingFormState = {
@@ -72,7 +69,6 @@ const checkoutSchema = z
     company: optionalText(120),
     address: optionalText(500),
     taxId: optionalText(64),
-    payCurrency: z.string().trim().refine(isPayCoin, "Choose the coin you will pay with."),
     accept: z.literal("on", { message: "Confirm you have read how payment and refunds work." }),
   })
   .superRefine((v, ctx) => {
@@ -100,7 +96,7 @@ function explainCheckout(message: string): string {
 }
 
 export async function startCheckout(_prev: BillingFormState, formData: FormData): Promise<BillingFormState> {
-  if (!isSupabaseConfigured() || !hasServiceRole() || !nowpaymentsConfigured()) {
+  if (!isSupabaseConfigured() || !hasServiceRole() || !sifaloConfigured()) {
     return { status: "error", message: "Payments are not switched on yet. Try again later." };
   }
 
@@ -119,15 +115,37 @@ export async function startCheckout(_prev: BillingFormState, formData: FormData)
     return { status: "error", message: "Paid plans are paused right now. Everything on Celpare is free in the meantime." };
   }
 
+  if (!(await isBillingOpen())) {
+    return { status: "error", message: "Payments are not switched on yet. Try again later." };
+  }
+
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { status: "error", message: "Sign in to buy a plan." };
 
+  /* Paid already, but the page was closed before coming back and the webhook
+     has not arrived? Then switch that on instead of charging twice. */
+  const { data: open, error: openError } = await supabase
+    .from("billing_requests")
+    .select("id, tool_id")
+    .eq("user_id", user.id)
+    .eq("kind", v.kind)
+    .eq("provider", "sifalopay")
+    .eq("status", "awaiting_payment")
+    .limit(5)
+    .returns<{ id: string; tool_id: string | null }[]>();
+  if (openError) return { status: "error", message: CANNOT_OPEN };
+  for (const o of open ?? []) {
+    if ((o.tool_id ?? null) !== (v.toolId ?? null)) continue;
+    const stop = await alreadyPaying(o.id);
+    if (stop) return finish(stop);
+  }
+
   /* The request is created as the person, so RLS and the definer function's own
      checks decide whether they may buy this; the price comes from the database. */
-  const { data: requestId, error } = await supabase.rpc("billing_start_checkout", {
+  const { data: requestId, error } = await supabase.rpc("billing_start_card_checkout", {
     p_kind: v.kind,
     p_plan: v.plan,
     p_period: v.period,
@@ -143,54 +161,87 @@ export async function startCheckout(_prev: BillingFormState, formData: FormData)
     if (error) console.error("[billing] checkout refused", error.message);
     return { status: "error", message: explainCheckout(error?.message ?? "") };
   }
+  return openCheckout(user.id, requestId);
+}
+
+/* Continue to payment, on an unpaid checkout in /settings/billing. The payment
+   page expires, so a fresh one is opened each time. */
+export async function continueCheckout(_prev: BillingFormState, formData: FormData): Promise<BillingFormState> {
+  if (!isSupabaseConfigured() || !hasServiceRole() || !sifaloConfigured() || !(await isBillingOpen())) {
+    return { status: "error", message: "Payments are not switched on yet. Try again later." };
+  }
+  const requestId = formData.get("requestId");
+  if (!isRequestId(requestId)) return { status: "error", message: CANNOT_OPEN };
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { status: "error", message: "Sign in to finish paying." };
 
   const { data: row } = await supabase
     .from("billing_requests")
-    .select("amount_cents")
+    .select("id")
     .eq("id", requestId)
-    .maybeSingle<{ amount_cents: number }>();
-  if (!row) return { status: "error", message: "We could not start the payment. Try again in a moment." };
+    .eq("user_id", user.id)
+    .eq("provider", "sifalopay")
+    .eq("status", "awaiting_payment")
+    .maybeSingle();
+  if (!row) return { status: "error", message: "This checkout is closed. Reload the page to see where it stands." };
+
+  const stop = await alreadyPaying(requestId);
+  if (stop) return finish(stop);
+  return openCheckout(user.id, requestId);
+}
+
+const CANNOT_OPEN = "The payment page could not be opened. Nothing was charged. Try again in a minute.";
+
+/* Whether money is already in or on its way for a checkout. When SifaloPay
+   cannot be asked, no new payment page is opened either. */
+async function alreadyPaying(requestId: string): Promise<"paid" | "pending" | "review" | "unknown" | null> {
+  try {
+    const result = await settleOrder(requestId);
+    if (result === null || result === "failed") return null;
+    if (result === "pending") return "pending";
+    return result === "activated" || result === "already_paid" ? "paid" : "review";
+  } catch (e) {
+    console.error("[billing] SifaloPay check failed", requestId, e instanceof Error ? e.message : e);
+    return "unknown";
+  }
+}
+
+function finish(state: "paid" | "pending" | "review" | "unknown"): BillingFormState {
+  if (state === "unknown") return { status: "error", message: CANNOT_OPEN };
+  revalidatePath("/settings/billing");
+  redirect(`/settings/billing?checkout=${state}`);
+}
+
+/* The row is read back through the person's own session, so this can only ever
+   open a page for a checkout of theirs, at the price the database set. */
+async function openCheckout(userId: string, requestId: string): Promise<BillingFormState> {
+  const supabase = await createClient();
+  const { data: row } = await supabase
+    .from("billing_requests")
+    .select("amount_cents, kind, plan, period")
+    .eq("id", requestId)
+    .eq("user_id", userId)
+    .maybeSingle<{ amount_cents: number; kind: BillingKind; plan: string; period: BillingPeriod }>();
+  if (!row) return { status: "error", message: CANNOT_OPEN };
 
   let paymentUrl: string;
   try {
-    const invoice = await createInvoice({
-      requestId,
-      amountCents: row.amount_cents,
-      description: `Celpare ${planLabel(v.kind as BillingKind, v.plan)}, ${periodLabel(v.period as BillingPeriod)}`,
-      origin: siteUrl(""),
-      payCurrency: v.payCurrency,
-    });
-    /* Only the server records the invoice: billing_attach_checkout is service role only. */
-    const { error: attachError } = await createAdminClient().rpc("billing_attach_checkout", {
-      p_request: requestId,
-      p_invoice_id: invoice.id,
-      p_url: invoice.invoice_url,
-      p_pay_currency: v.payCurrency,
-    });
-    if (attachError) throw new Error(attachError.message);
-    paymentUrl = invoice.invoice_url;
+    paymentUrl = await createCheckout({ requestId, amountCents: row.amount_cents, origin: siteUrl("") });
   } catch (e) {
-    /* The unpaid request is replaced by the next attempt (billing_start_checkout). */
-    const why = e instanceof Error ? e.message : String(e);
-    console.error("[billing] NOWPayments invoice failed", why);
-    /* A coin switched off in the NOWPayments dashboard is refused with a 400. */
-    if (/ 400: /.test(why)) {
-      return {
-        status: "error",
-        message: `${coinLabel(v.payCurrency)} is not available right now. Choose another coin.`,
-        fields: { payCurrency: "Choose another coin." },
-      };
-    }
-    return { status: "error", message: "The payment page could not be opened. Try again in a minute." };
+    console.error("[billing] SifaloPay checkout failed", e instanceof Error ? e.message : e);
+    return { status: "error", message: CANNOT_OPEN };
   }
+  if (!isSifaloCheckoutUrl(paymentUrl)) return { status: "error", message: CANNOT_OPEN };
 
   revalidatePath("/settings/billing");
-  if (!isNowpaymentsUrl(paymentUrl)) return { status: "error", message: "The payment page could not be opened." };
-  /* Statsig (D264): the first step of the paid funnel; purchase comes from the webhook. */
+  /* Statsig (D264): the first step of the paid funnel; purchase comes from settle.ts. */
   await track("checkout_started", {
-    userId: user.id,
+    userId,
     value: row.amount_cents / 100,
-    metadata: { kind: v.kind, plan: v.plan, period: v.period, coin: v.payCurrency },
+    metadata: { kind: row.kind, plan: row.plan, period: row.period },
   });
   redirect(paymentUrl);
 }
@@ -230,8 +281,7 @@ async function adminStep(
   return { state: { status: "success", message: success }, result: data };
 }
 
-/* Closes a checkout that will not complete: a part payment settled with the
-   customer outside Celpare, or an abandoned one. */
+/* Closes a checkout that will not complete. */
 export async function billingReject(_prev: AdminState, formData: FormData): Promise<AdminState> {
   const p = z
     .object({
@@ -253,24 +303,24 @@ export async function billingReject(_prev: AdminState, formData: FormData): Prom
 /*
   Emails the customer a reminder to finish an unpaid checkout (D262), from
   billing@celpare.com to the account's own sign in address. The email links to
-  /settings/billing, where Continue to payment opens the NOWPayments page; it
-  never carries the payment link itself. If the checkout has no NOWPayments
-  invoice yet (the first attempt failed), one is created here first.
+  /settings/billing, where Continue to payment opens a fresh SifaloPay page; it
+  never carries a payment link itself.
 */
 export async function billingSendPaymentLink(_prev: AdminState, formData: FormData): Promise<AdminState> {
   const p = id.safeParse(formData.get("requestId"));
   if (!p.success) return { status: "error", message: p.error.issues[0].message };
   const gate = await adminActionSession("billing.manage");
   if (!gate.ok) return { status: "error", message: gate.message };
-  if (!hasServiceRole() || !nowpaymentsConfigured()) {
-    return { status: "error", message: "Payments are not switched on on this server (NOWPayments keys missing)." };
+  if (!hasServiceRole() || !sifaloConfigured()) {
+    return { status: "error", message: "Payments are not switched on on this server (SifaloPay keys missing)." };
   }
 
   const { data: r } = await gate.session.db
     .from("billing_requests")
-    .select("id, user_id, kind, plan, period, amount_cents, status")
+    .select("id, user_id, status")
+    .eq("provider", "sifalopay")
     .eq("id", p.data)
-    .maybeSingle<{ id: string; user_id: string | null; kind: BillingKind; plan: string; period: BillingPeriod; amount_cents: number; status: string }>();
+    .maybeSingle<{ id: string; user_id: string | null; status: string }>();
   if (!r) return { status: "error", message: "That request no longer exists." };
   if (r.status !== "awaiting_payment") {
     return {
@@ -280,25 +330,16 @@ export async function billingSendPaymentLink(_prev: AdminState, formData: FormDa
   }
 
   const admin = createAdminClient();
-  const { data: inv } = await admin.from("invoices").select("payment_url").eq("request_id", r.id).maybeSingle<{ payment_url: string | null }>();
-  if (!inv) {
-    try {
-      const invoice = await createInvoice({
-        requestId: r.id,
-        amountCents: r.amount_cents,
-        description: `Celpare ${planLabel(r.kind, r.plan)}, ${periodLabel(r.period)}`,
-        origin: siteUrl(""),
-      });
-      const { error } = await admin.rpc("billing_attach_checkout", {
-        p_request: r.id,
-        p_invoice_id: invoice.id,
-        p_url: invoice.invoice_url,
-      });
-      if (error) throw new Error(error.message);
-    } catch (e) {
-      console.error("[billing] admin invoice failed", e instanceof Error ? e.message : e);
-      return { status: "error", message: "NOWPayments did not create the payment page. Try again in a minute." };
+  /* Do not chase somebody who has paid. */
+  try {
+    const result = await settleOrder(r.id);
+    if (result && result !== "failed") {
+      revalidatePath(`/admin/billing/${r.id}`);
+      return { status: "success", message: "SifaloPay already has a payment for this checkout. Reload to see it. No email was sent." };
     }
+  } catch (e) {
+    console.error("[billing] SifaloPay check failed", e instanceof Error ? e.message : e);
+    return { status: "error", message: "SifaloPay could not be asked about this checkout, so nothing was sent. Try again in a minute." };
   }
 
   const summary = await requestSummary(r.id);
@@ -322,8 +363,8 @@ export async function billingSendPaymentLink(_prev: AdminState, formData: FormDa
   return { status: "error", message: "The email did not send. Try again in a minute." };
 }
 
-/* The webhook activates on its own. This is the safety net for a paid request
-   that did not (for example the activation raised after payment was recorded). */
+/* A confirmed payment activates on its own. This is the safety net for a paid
+   request that did not (billing_card_update answered not_activated). */
 export async function billingActivate(_prev: AdminState, formData: FormData): Promise<AdminState> {
   const p = id.safeParse(formData.get("requestId"));
   if (!p.success) return { status: "error", message: p.error.issues[0].message };

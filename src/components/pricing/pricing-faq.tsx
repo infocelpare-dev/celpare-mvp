@@ -20,15 +20,19 @@ const yearlyLine = (id: string) => {
 const COMMON = [
   {
     q: "How do I pay?",
-    a: "Choose Get on the plan you want, for example Get Pro, add your details for the receipt, pick BTC, ETH, BNB, XRP or USDT, and pay on the NOWPayments page. Your plan switches on by itself once the payment confirms, usually within minutes. Nothing renews automatically.",
+    a: "Choose Get on the plan you want, for example Get Pro, add your details for the receipt, and pay with your debit or credit card on the SifaloPay page. The page also offers mobile money: EVC, ZAAD, SAHAL, eDahab and Premier Wallet. Your plan switches on by itself once the payment is confirmed.",
+  },
+  {
+    q: "Will I be charged again?",
+    a: "No. Each payment covers one month or one year and nothing renews by itself. Celpare never sees or keeps your card number. Pay for the next period before the end date to keep your plan.",
   },
   {
     q: "Can I get a refund?",
-    a: "You have 24 hours after the payment confirms to cancel and get all of it back, paid in USDT to an address you give. After 24 hours, payments are not refunded.",
+    a: "You have 24 hours after the payment confirms to cancel and get all of it back, back to the card or wallet you paid with. After 24 hours, payments are not refunded.",
   },
   {
     q: "What currency are prices in?",
-    a: "Prices are set in US dollars. You pay the same value in the coin you choose, plus your own network fee.",
+    a: "US dollars. If your card is in another currency, your bank converts it and may add its own fee.",
   },
 ];
 

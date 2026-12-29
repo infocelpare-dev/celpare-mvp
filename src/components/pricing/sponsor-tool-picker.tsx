@@ -27,7 +27,7 @@ export function SponsorToolPicker({
   price: string;
   /* slug to "1 November 2026", formatted on the server (rule: pin the timezone). */
   endsFormatted: Record<string, string>;
-  /* slug to tool id, for the Get Sponsored placement link (phase CRYPTO). */
+  /* slug to tool id, for the Get Sponsored placement link (phase CARD). */
   toolIds?: Record<string, string>;
   /* Paid requests are open (isBillingOpen, fails closed). */
   billingOpen?: boolean;

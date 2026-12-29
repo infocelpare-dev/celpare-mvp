@@ -2,6 +2,7 @@ import { Check, type LucideIcon } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SignInButton } from "@/components/auth/sign-in-prompt";
+import type { PlanAction } from "@/lib/pricing/action";
 import {
   formatUsd,
   yearlyCents,
@@ -14,13 +15,12 @@ import {
   One plan, in the claude.com/pricing card shape: icon, name, tagline, price,
   billing note, one full width action, then what it includes.
 
-  The action is honest about what exists today. Payments are Phase 7 (G5), so
-  a paid plan says "Coming soon" and is disabled rather than leading to a
-  checkout that is not there. Signed out, the free plan opens the sign up or
-  log in prompt (UI.4). Signed in, the plan you are on says "Current plan" and
-  a cheaper one says it is included.
+  The action is chosen by resolvePlanAction. A paid plan says Coming soon
+  until billing is open. Signed out, Free opens the sign in prompt. Signed
+  in, the plan you are on says Current plan and a cheaper one says it is
+  included.
 */
-export type PlanAction = "current" | "included" | "sign-in" | "coming-soon" | "request";
+export type { PlanAction };
 
 export function PlanCard({
   plan,
@@ -33,7 +33,7 @@ export function PlanCard({
   icon: LucideIcon;
   billing: Billing;
   action: PlanAction;
-  /* Where "Get <plan>" goes (phase CRYPTO), when action is "request". */
+  /* Where "Get <plan>" goes (the card checkout), when action is "request". */
   requestHref?: string;
 }) {
   const paid = plan.monthlyCents > 0;
@@ -44,7 +44,10 @@ export function PlanCard({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col rounded-3xl border border-border bg-elevated p-6 sm:p-8"
+      className={cn(
+        "flex flex-col rounded-3xl border bg-elevated p-6 sm:p-8",
+        action === "current" ? "border-foreground" : "border-border",
+      )}
     >
       <Icon className="size-7 text-foreground" strokeWidth={1.5} aria-hidden />
       <h2
@@ -164,6 +167,12 @@ function PlanButton({
         >
           Get started
         </SignInButton>
+      );
+    case "developer-setup":
+      return (
+        <ButtonLink href="/developer" className={full}>
+          Turn on Developer Mode
+        </ButtonLink>
       );
     case "coming-soon":
       return (

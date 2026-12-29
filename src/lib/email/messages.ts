@@ -280,11 +280,11 @@ export function demoEmail(videoUrl?: string | null): BuiltEmail {
 
 /* ---------------------------------------------------------------- billing */
 /*
-  Phase CRYPTO (D256 to D262), replacing the Payoneer emails of phase BILL.
+  Phase CARD (D277), replacing the crypto emails of phase CRYPTO.
   Customer emails go to the account's own address, never to the billing email
   typed into the form, so the form cannot be used to send Celpare mail to a
   stranger. There is no automatic "request received" email: the person goes
-  straight to the NOWPayments page, and hears from us when the plan is on. An
+  straight to the SifaloPay page, and hears from us when the plan is on. An
   admin can send a payment reminder (D262) for a checkout left unpaid; it links
   to the billing page on celpare.com, never straight to a payment page, so the
   rule in PAY_SAFELY stays true.
@@ -299,7 +299,7 @@ export type BillingEmailInput = {
 };
 
 const PAY_SAFELY =
-  "Pay only on the NOWPayments page you reach from celpare.com. Celpare never asks for card details, wallet keys, seed phrases or payment screenshots by email or chat.";
+  "Pay only on the SifaloPay page you reach from celpare.com. Celpare never asks for card details or payment screenshots by email or chat.";
 
 export function billingActivatedEmail(b: BillingEmailInput): BuiltEmail {
   const body = renderEmail({
@@ -326,7 +326,7 @@ export function billingPaymentLinkEmail(b: BillingEmailInput): BuiltEmail {
   const body = renderEmail({
     heading: `Finish paying for ${b.plan}`,
     paragraphs: [
-      `Your checkout for ${b.plan} is ready and waiting. Open your billing page on Celpare and choose Continue to payment to pay ${b.amount} in BTC, ETH, BNB, XRP or USDT.`,
+      `Your checkout for ${b.plan} is ready and waiting. Open your billing page on Celpare and choose Continue to payment to pay ${b.amount} by card.`,
       "Your plan switches on by itself as soon as the payment is confirmed. If you no longer want it, ignore this email: nothing is charged.",
     ],
     details: [
@@ -340,7 +340,7 @@ export function billingPaymentLinkEmail(b: BillingEmailInput): BuiltEmail {
   return { kind: "billing", subject: `Finish paying for ${subjectPart(b.plan)}`, ...body };
 }
 
-export type BillingAlertEvent = "paid" | "partial" | "mismatch" | "refunded";
+export type BillingAlertEvent = "paid" | "mismatch" | "duplicate" | "not_activated" | "refunded";
 
 export type BillingAlertInput = BillingEmailInput & {
   event: BillingAlertEvent;
@@ -353,10 +353,11 @@ export type BillingAlertInput = BillingEmailInput & {
 };
 
 const ALERT: Record<BillingAlertEvent, { heading: string; line: string; subject: string }> = {
-  paid: { heading: "Payment received", line: "A crypto payment finished and the plan was switched on automatically.", subject: "Paid" },
-  partial: { heading: "Partly paid", line: "The customer sent less than the price. Nothing was switched on. Settle it with them, then reject the request with the reason.", subject: "Partly paid" },
-  mismatch: { heading: "Payment does not match", line: "A finished payment did not match the request (currency or amount). Nothing was switched on. Check it in NOWPayments.", subject: "Check payment" },
-  refunded: { heading: "Payment refunded", line: "NOWPayments reports this payment as refunded. If the plan is still on, end it from the admin page.", subject: "Refunded" },
+  paid: { heading: "Payment received", line: "A payment finished and the plan was switched on automatically.", subject: "Paid" },
+  duplicate: { heading: "Paid twice", line: "The customer paid again for something already paid. Nothing more was switched on. Refund this payment in SifaloPay.", subject: "Refund needed" },
+  not_activated: { heading: "Paid, but not switched on", line: "The payment arrived but the plan could not be switched on. Open the request and activate it, or refund it in SifaloPay.", subject: "Action needed" },
+  mismatch: { heading: "Payment does not match", line: "A finished payment did not match the request (currency or amount). Nothing was switched on. Check it in SifaloPay and refund it if needed.", subject: "Check payment" },
+  refunded: { heading: "Payment refunded", line: "SifaloPay reports this payment as refunded. If the plan is still on, end it from the admin page.", subject: "Refunded" },
 };
 
 /* To billing@ (D241). */
@@ -369,7 +370,7 @@ export function billingAlertEmail(a: BillingAlertInput): BuiltEmail {
       { label: "Plan", value: `${a.plan}, ${a.period}` },
       { label: "Amount", value: a.amount },
       ...(a.paid ? [{ label: "Received", value: a.paid }] : []),
-      ...(a.paymentId ? [{ label: "NOWPayments payment", value: a.paymentId }] : []),
+      ...(a.paymentId ? [{ label: "SifaloPay payment", value: a.paymentId }] : []),
       { label: "Name", value: a.billingName },
       { label: "Billing email", value: a.billingEmail },
       { label: "Country", value: a.country },

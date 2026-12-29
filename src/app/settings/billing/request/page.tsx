@@ -18,9 +18,7 @@ import {
   type BillingKind,
   type BillingPeriod,
 } from "@/lib/billing/catalog";
-import { offeredCoins } from "@/lib/billing/coins";
 import { countries } from "@/lib/billing/countries";
-import { enabledCoins } from "@/lib/billing/nowpayments";
 import { arePaidPlansOn, isBillingOpen } from "@/lib/platform/settings";
 import { DEVELOPER_PLANS, INDIVIDUAL_PLANS, yearlyCents } from "@/lib/pricing/plans";
 import { SPONSORSHIP_PRICE_CENTS } from "@/lib/sponsored/config";
@@ -126,8 +124,8 @@ export default async function BillingRequestPage({
         ) : (
           <>
             <p className="mt-3 text-[15px] leading-relaxed text-muted">
-              Add your details for the receipt, choose the coin you have (BTC, ETH, BNB, XRP or USDT), then pay on the NOWPayments page. Your plan switches on by
-              itself as soon as the payment confirms on the blockchain, usually within minutes.
+              Add your details for the receipt, then pay with your debit or credit card on the secure SifaloPay page.
+              Your plan switches on by itself as soon as the payment is confirmed.
             </p>
 
             <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-2xl border border-border p-5 text-[15px]">
@@ -157,7 +155,6 @@ export default async function BillingRequestPage({
                 defaultName={profile?.full_name ?? ""}
                 defaultEmail={user.email ?? ""}
                 countries={countries()}
-                coins={offeredCoins(await enabledCoins())}
               />
             </div>
 

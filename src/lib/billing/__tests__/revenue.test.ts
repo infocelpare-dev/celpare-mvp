@@ -99,13 +99,13 @@ describe("collected", () => {
 });
 
 describe("checkoutFunnel", () => {
-  it("counts NOWPayments checkouts in the window and the paid ones", () => {
+  it("counts card checkouts in the window and the paid ones", () => {
     const f = checkoutFunnel(
       [
-        { status: "paid", created_at: "2026-11-05T00:00:00Z", provider: "nowpayments" },
-        { status: "expired", created_at: "2026-11-06T00:00:00Z", provider: "nowpayments" },
+        { status: "paid", created_at: "2026-11-05T00:00:00Z", provider: "sifalopay" },
+        { status: "expired", created_at: "2026-11-06T00:00:00Z", provider: "sifalopay" },
         { status: "paid", created_at: "2026-11-06T00:00:00Z", provider: "payoneer" },
-        { status: "paid", created_at: "2026-08-01T00:00:00Z", provider: "nowpayments" },
+        { status: "paid", created_at: "2026-08-01T00:00:00Z", provider: "sifalopay" },
       ],
       NOW,
       30,

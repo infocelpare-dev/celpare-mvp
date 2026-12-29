@@ -29,17 +29,17 @@ import {
   type BillingPeriod,
   type RequestStatus,
 } from "@/lib/billing/catalog";
-import { coinLabel } from "@/lib/billing/coins";
+import { methodLabel } from "@/lib/billing/sifalopay";
 
 export const dynamic = "force-dynamic";
 
 /*
   Plans and billing.
 
-  Billing is crypto through NOWPayments (phase CRYPTO, D256 to D262): the
-  customer pays on a NOWPayments page and the signed webhook switches the plan
-  on. The queue is mostly to watch, not to work: part payments and old Payoneer
-  requests (D239) are the only ones that need a person. Nothing renews by
+  Billing is by card through SifaloPay (phase CARD, D277): the customer pays on
+  a SifaloPay page and its confirmation switches the plan on. The queue is
+  mostly to watch, not to work: a paid request that did not switch on and old
+  Payoneer requests (D239) are the only ones that need a person. Nothing renews by
   itself, so there is no churn or failed renewal to report.
 
   Also here, as before: accounts by plan, the AI cost each plan generates, and
@@ -78,13 +78,6 @@ type QueueRow = {
   status: RequestStatus;
   activated_at: string | null;
   created_at: string;
-  /* One invoice per request; PostgREST may return it as an object or a list. */
-  invoices: { pay_currency: string | null } | { pay_currency: string | null }[] | null;
-};
-
-const chosenCoin = (r: QueueRow) => {
-  const inv = Array.isArray(r.invoices) ? r.invoices[0] : r.invoices;
-  return inv?.pay_currency ? coinLabel(inv.pay_currency) : "Not chosen";
 };
 
 export default async function AdminBillingPage({
@@ -104,7 +97,7 @@ export default async function AdminBillingPage({
       : null,
     session.db
       .from("billing_requests")
-      .select("id, kind, plan, period, amount_cents, currency, billing_name, billing_email, country, status, activated_at, created_at, invoices(pay_currency)")
+      .select("id, kind, plan, period, amount_cents, currency, billing_name, billing_email, country, status, activated_at, created_at")
       .in("status", tab.statuses)
       .order("created_at", { ascending: tab.key !== "rejected" })
       .limit(100)
@@ -126,17 +119,17 @@ export default async function AdminBillingPage({
       .returns<PaidRow[]>(),
   ]);
 
-  /* What each payment was actually sent in, from the webhook record. */
+  /* How each payment was made, as SifaloPay confirmed it. */
   const paidIds = (payments.data ?? []).map((p) => p.request_id);
-  const coins = paidIds.length
+  const cards = paidIds.length
     ? await session.db
-        .from("crypto_payments")
-        .select("request_id, pay_currency, actually_paid, outcome_amount, outcome_currency")
+        .from("card_payments")
+        .select("sid, method, amount, currency")
         .in("request_id", paidIds)
-        .eq("status", "finished")
-        .returns<{ request_id: string; pay_currency: string; actually_paid: number | null; outcome_amount: number | null; outcome_currency: string | null }[]>()
+        .eq("status", "success")
+        .returns<{ sid: string; method: string | null; amount: number | null; currency: string | null }[]>()
     : { data: [] as never[] };
-  const coinOf = new Map((coins.data ?? []).map((c) => [c.request_id, c]));
+  const cardOf = new Map((cards.data ?? []).map((c) => [c.sid, c]));
 
   /* Before the billing migration is applied the tables do not exist (42P01).
      Say that, rather than a generic failure. */
@@ -216,7 +209,6 @@ export default async function AdminBillingPage({
                       <Th>Plan</Th>
                       <Th numeric>Amount</Th>
                       <Th>Customer</Th>
-                      <Th>Coin chosen</Th>
                       <Th>Country</Th>
                       <Th>Status</Th>
                     </tr>
@@ -242,7 +234,6 @@ export default async function AdminBillingPage({
                               {r.billing_name}
                               <span className="block text-[12px] text-muted">{r.billing_email}</span>
                             </Td>
-                            <Td className="text-[13px]">{chosenCoin(r)}</Td>
                             <Td>{r.country}</Td>
                             <Td>
                               <StatusBadge tone={BILLING_STATUS_TONE[label]}>{label}</StatusBadge>
@@ -300,7 +291,7 @@ export default async function AdminBillingPage({
             )}
           </Section>
 
-          <Section title="Payment history" lead="Who paid, for what, and in which coin, newest first. Received is what reached your payout wallet after conversion.">
+          <Section title="Payment history" lead="Who paid, for what, and how, newest first. SifaloPay takes its fee before paying out.">
             {(payments.data ?? []).length === 0 ? (
               <EmptyState title="No payments yet" />
             ) : (
@@ -313,14 +304,14 @@ export default async function AdminBillingPage({
                       <Th>Plan</Th>
                       <Th numeric>Price</Th>
                       <Th>Paid with</Th>
-                      <Th>Received</Th>
+                      <Th>Charged</Th>
                       <Th>Reference</Th>
                     </tr>
                   </thead>
                   <tbody>
                     {(payments.data ?? []).map((p) => {
                       const b = p.billing_requests;
-                      const c = coinOf.get(p.request_id);
+                      const c = cardOf.get(p.payment_ref);
                       return (
                         <Tr key={p.number}>
                           <Td>
@@ -338,11 +329,9 @@ export default async function AdminBillingPage({
                           </Td>
                           <Td>{b ? planLabel(b.kind, b.plan) : "−"}</Td>
                           <Td numeric>{formatMoney(p.amount_cents, p.currency)}</Td>
+                          <Td>{c ? methodLabel(c.method) : "−"}</Td>
                           <Td className="font-mono text-[13px]">
-                            {c ? `${c.actually_paid ?? "?"} ${coinLabel(c.pay_currency)}` : "−"}
-                          </Td>
-                          <Td className="font-mono text-[13px]">
-                            {c?.outcome_amount != null ? `${c.outcome_amount} ${String(c.outcome_currency ?? "").toUpperCase()}` : "−"}
+                            {c?.amount != null ? `${c.amount} ${c.currency ?? ""}` : "−"}
                           </Td>
                           <Td>
                             <Link href={`/admin/billing/${p.request_id}`} className="font-mono text-[13px] hover:underline">
