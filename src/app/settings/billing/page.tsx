@@ -8,6 +8,7 @@ import { BackLink } from "@/components/ui/back-link";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { BuyButton } from "@/components/billing/buy-button";
+import { CardSafety } from "@/components/billing/card-safety";
 import { ContinuePayment } from "@/components/billing/continue-payment";
 import {
   displayStatus,
@@ -223,6 +224,7 @@ export default async function BillingPage({
 
             <section className="mt-12 border-t border-border pt-10">
               <h2 className="text-[17px] font-medium tracking-[-0.01em]">Payments</h2>
+              {open ? <CardSafety className="mt-4" /> : null}
               {requests.length ? (
                 <ul className="mt-4 space-y-4">
                   {requests.map((r) => {
