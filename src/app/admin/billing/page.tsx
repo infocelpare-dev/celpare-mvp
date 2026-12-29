@@ -62,7 +62,7 @@ type PaidRow = {
   currency: string;
   paid_at: string;
   payment_ref: string;
-  billing_requests: { kind: BillingKind; plan: string; billing_name: string; billing_email: string; user_id: string | null } | null;
+  billing_requests: { is_test: boolean; kind: BillingKind; plan: string; billing_name: string; billing_email: string; user_id: string | null } | null;
 };
 
 type QueueRow = {
@@ -74,7 +74,8 @@ type QueueRow = {
   currency: string;
   billing_name: string;
   billing_email: string;
-  country: string;
+  country: string | null;
+  is_test: boolean;
   status: RequestStatus;
   activated_at: string | null;
   created_at: string;
@@ -97,7 +98,7 @@ export default async function AdminBillingPage({
       : null,
     session.db
       .from("billing_requests")
-      .select("id, kind, plan, period, amount_cents, currency, billing_name, billing_email, country, status, activated_at, created_at")
+      .select("id, kind, plan, period, amount_cents, currency, billing_name, billing_email, country, is_test, status, activated_at, created_at")
       .in("status", tab.statuses)
       .order("created_at", { ascending: tab.key !== "rejected" })
       .limit(100)
@@ -112,7 +113,7 @@ export default async function AdminBillingPage({
       .returns<{ id: string; user_id: string | null; kind: BillingKind; plan: string; current_period_end: string; tools: { name: string } | null }[]>(),
     session.db
       .from("invoices")
-      .select("request_id, number, amount_cents, currency, paid_at, payment_ref, billing_requests(kind, plan, billing_name, billing_email, user_id)")
+      .select("request_id, number, amount_cents, currency, paid_at, payment_ref, billing_requests(is_test, kind, plan, billing_name, billing_email, user_id)")
       .eq("status", "paid")
       .order("paid_at", { ascending: false })
       .limit(50)
@@ -225,6 +226,7 @@ export default async function AdminBillingPage({
                             </Td>
                             <Td>
                               <Link href={`/admin/billing/${r.id}`} className="font-medium hover:underline">
+                                {r.is_test ? "Test: " : ""}
                                 {planLabel(r.kind, r.plan)}
                               </Link>
                               <span className="block text-[12px] text-muted">{periodLabel(r.period)}</span>
@@ -234,7 +236,7 @@ export default async function AdminBillingPage({
                               {r.billing_name}
                               <span className="block text-[12px] text-muted">{r.billing_email}</span>
                             </Td>
-                            <Td>{r.country}</Td>
+                            <Td>{r.country ?? "−"}</Td>
                             <Td>
                               <StatusBadge tone={BILLING_STATUS_TONE[label]}>{label}</StatusBadge>
                             </Td>
@@ -291,6 +293,28 @@ export default async function AdminBillingPage({
             )}
           </Section>
 
+          {session.can("billing.verify") ? (
+            <Section title="Test a payment" lead="Pay with a SifaloPay test card. No real money, one day of the plan on your own account, left out of revenue.">
+              <p className="flex flex-wrap gap-x-5 gap-y-2 text-[14px]">
+                {[
+                  ["Pro", "individual", "pro"],
+                  ["Premium", "individual", "premium"],
+                  ["Developer Pro", "developer", "pro"],
+                  ["Developer Elite", "developer", "elite"],
+                ].map(([label, kind, plan]) => (
+                  <Link
+                    key={label}
+                    href={`/settings/billing/request?kind=${kind}&plan=${plan}&period=monthly`}
+                    prefetch={false}
+                    className="font-medium underline underline-offset-4"
+                  >
+                    {label}
+                  </Link>
+                ))}
+              </p>
+            </Section>
+          ) : null}
+
           <Section title="Payment history" lead="Who paid, for what, and how, newest first. SifaloPay takes its fee before paying out.">
             {(payments.data ?? []).length === 0 ? (
               <EmptyState title="No payments yet" />
@@ -327,7 +351,7 @@ export default async function AdminBillingPage({
                             )}
                             {b ? <span className="block text-[12px] text-muted">{b.billing_email}</span> : null}
                           </Td>
-                          <Td>{b ? planLabel(b.kind, b.plan) : "−"}</Td>
+                          <Td>{b ? `${b.is_test ? "Test: " : ""}${planLabel(b.kind, b.plan)}` : "−"}</Td>
                           <Td numeric>{formatMoney(p.amount_cents, p.currency)}</Td>
                           <Td>{c ? methodLabel(c.method) : "−"}</Td>
                           <Td className="font-mono text-[13px]">

@@ -1,7 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { activationEmailInfo, requestSummary } from "@/lib/billing/notify";
-import { isRequestId, methodLabel, verifyPayment, type SifaloPayment } from "@/lib/billing/sifalopay";
+import { isRequestId, methodLabel, verifyPayment, type PayMode, type SifaloPayment } from "@/lib/billing/sifalopay";
 import { emailBillingAlert, emailBillingCustomer } from "@/lib/email/dispatch";
 import type { BillingAlertEvent } from "@/lib/email/messages";
 import { trackAccount } from "@/lib/statsig/server";
@@ -12,7 +12,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
   Three things lead here: the customer coming back from the payment page, the
   signed webhook, and a check before a new checkout is opened. Each passes only
-  what verifyPayment() answered. billing_card_update (service role) decides,
+  what verifyPayment() answered. billing_card_settle (service role) decides,
   and is safe to repeat, so whichever arrives first switches the plan on and
   the others change nothing and email nobody twice.
 */
@@ -43,10 +43,10 @@ export class SettleError extends Error {
   }
 }
 
-export async function settlePayment(payment: SifaloPayment): Promise<{ requestId: string; result: SettleResult }> {
-  const { data, error } = await createAdminClient().rpc("billing_card_update", { p_payment: payment });
+export async function settlePayment(payment: SifaloPayment, mode: PayMode): Promise<{ requestId: string; result: SettleResult }> {
+  const { data, error } = await createAdminClient().rpc("billing_card_settle", { p_payment: payment, p_test: mode === "test" });
   if (error) {
-    console.error("[billing] billing_card_update refused", payment.sid, error.code, error.message);
+    console.error("[billing] billing_card_settle refused", payment.sid, error.code, error.message);
     throw new SettleError(error.message, error.code === "22023" || error.code === "P0002");
   }
   const out = data as { request_id: string; result: SettleResult };
@@ -56,14 +56,14 @@ export async function settlePayment(payment: SifaloPayment): Promise<{ requestId
 }
 
 /* Asks SifaloPay whether a checkout was paid. Null when it knows no payment. */
-export async function settleOrder(requestId: string): Promise<SettleResult | null> {
-  const payment = await verifyPayment({ orderId: requestId });
+export async function settleOrder(requestId: string, mode: PayMode): Promise<SettleResult | null> {
+  const payment = await verifyPayment({ orderId: requestId }, mode);
   if (!payment) return null;
   /* The lookup was by our order id; never apply an answer about another one. */
   if (!isRequestId(payment.order_id) || payment.order_id.toLowerCase() !== requestId.toLowerCase()) {
     throw new SettleError("answer is about another order", true);
   }
-  return (await settlePayment(payment)).result;
+  return (await settlePayment(payment, mode)).result;
 }
 
 /* A payment that names no Celpare order. Only a successful one is worth a person's time. */
@@ -88,7 +88,7 @@ async function tell(requestId: string, result: SettleResult, event: BillingAlert
   });
   if (result !== "activated") return;
 
-  if (s.row.user_id) {
+  if (s.row.user_id && !s.row.is_test) {
     /* Statsig (D264): revenue, in US dollars, once per activated request. */
     await trackAccount("purchase", {
       userId: s.row.user_id,

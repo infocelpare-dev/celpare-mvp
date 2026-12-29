@@ -29,7 +29,7 @@ export const paidPlans: Doc = {
       blocks: [
         {
           list: [
-            "Choose a plan on the [pricing page](/pricing), add the details for your receipt, and you are taken to a payment page run by SifaloPay, our payment provider.",
+            "Choose a plan on the [pricing page](/pricing), and you are taken to a payment page run by SifaloPay, our payment provider.",
             "You pay with a debit or credit card, or with one of the mobile money services the page offers. You type your card details on SifaloPay's page. Celpare never sees or keeps your card number.",
             "When SifaloPay confirms the payment to us, your plan switches on by itself and we email you. This usually takes moments. We never switch a plan on from a screenshot, a forwarded email or a message saying a payment was made.",
             "If a payment does not match the plan, or you pay twice for the same thing, we contact you and refund what should not have been taken.",
@@ -55,7 +55,7 @@ export const paidPlans: Doc = {
         {
           list: [
             "A plan starts when we confirm your payment and runs for the period you paid for: one month or one year.",
-            "Plans do not renew automatically, and nothing is kept on file to charge you. To keep a plan, pay for the next period before it ends; a renewal paid before the end date adds a full period after it.",
+            "Plans do not renew automatically, and nothing is kept on file to charge you. We remind you in your notifications before a plan ends. To keep a plan, pay for the next period before it ends; a renewal paid before the end date adds a full period after it.",
             "When a plan ends without a renewal, your account returns to the Free plan that day. Nothing you created is deleted, but the limits of the Free plan apply, and items over those limits become read only.",
             "If we change the price of a plan, the new price applies only to payments started after the change.",
           ],

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Eye, TrendingUp } from "lucide-react";
+import { CreditCard, Eye, TrendingUp } from "lucide-react";
 import { AppShell } from "@/components/app/app-shell";
 import { AccountNotices } from "@/components/app/account-notices";
 import { AdminLink } from "@/components/app/admin-link";
@@ -93,7 +93,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
         ) : (
           <ul className="mt-5 border-t border-border">
             {rows.map((n) => {
-              const performance = n.kind === "post_milestone" || n.kind === "post_lifecycle";
+              const performance = n.kind === "post_milestone" || n.kind === "post_lifecycle" || n.kind === "billing_renewal";
               const excerpt = n.comment_excerpt && (n.kind === "comment" || n.kind === "reply") ? n.comment_excerpt : n.post_excerpt;
               return (
                 <li key={n.id} className="border-b border-border">
@@ -104,7 +104,9 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                     <div className="shrink-0">
                       {performance ? (
                         <span className="inline-flex size-10 items-center justify-center rounded-full bg-surface text-foreground">
-                          {n.kind === "post_lifecycle" ? (
+                          {n.kind === "billing_renewal" ? (
+                            <CreditCard className="size-[18px]" aria-hidden />
+                          ) : n.kind === "post_lifecycle" ? (
                             <TrendingUp className="size-[18px]" aria-hidden />
                           ) : (
                             <Eye className="size-[18px]" aria-hidden />

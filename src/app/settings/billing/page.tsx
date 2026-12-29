@@ -7,10 +7,12 @@ import { AdminLink } from "@/components/app/admin-link";
 import { BackLink } from "@/components/ui/back-link";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { BuyButton } from "@/components/billing/buy-button";
 import { ContinuePayment } from "@/components/billing/continue-payment";
 import {
   displayStatus,
   formatMoney,
+  isOnSale,
   NEXT_STEP,
   periodLabel,
   planLabel,
@@ -19,7 +21,7 @@ import {
   type RequestStatus,
   type SubscriptionStatus,
 } from "@/lib/billing/catalog";
-import { isBillingOpen } from "@/lib/platform/settings";
+import { arePaidPlansOn, isBillingOpen } from "@/lib/platform/settings";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -48,12 +50,15 @@ type Req = {
   activated_at: string | null;
   created_at: string;
   subscription_id: string | null;
+  is_test: boolean;
   tools: { name: string } | null;
 };
 type Sub = {
   id: string;
   kind: BillingKind;
   plan: string;
+  period: BillingPeriod;
+  tool_id: string | null;
   status: SubscriptionStatus;
   current_period_start: string;
   current_period_end: string;
@@ -114,19 +119,20 @@ export default async function BillingPage({
   } = await supabase.auth.getUser();
   if (!user) redirect("/get-started?next=%2Fsettings%2Fbilling");
 
-  const [open, reqs, subs, invs, evs] = await Promise.all([
+  const [open, plansOn, reqs, subs, invs, evs] = await Promise.all([
     isBillingOpen(),
+    arePaidPlansOn(),
     supabase
       .from("billing_requests")
       .select(
-        "id, kind, plan, period, amount_cents, currency, status, reject_reason, activated_at, created_at, subscription_id, tools(name)",
+        "id, kind, plan, period, amount_cents, currency, status, reject_reason, activated_at, created_at, subscription_id, is_test, tools(name)",
       )
       .order("created_at", { ascending: false })
       .limit(50)
       .returns<Req[]>(),
     supabase
       .from("subscriptions")
-      .select("id, kind, plan, status, current_period_start, current_period_end, tools(name)")
+      .select("id, kind, plan, period, tool_id, status, current_period_start, current_period_end, tools(name)")
       .order("current_period_end", { ascending: false })
       .limit(50)
       .returns<Sub[]>(),
@@ -183,8 +189,25 @@ export default async function BillingPage({
                       </div>
                       <p className="mt-2 text-[14px] text-muted">
                         Since {day(s.current_period_start)}. Active until {day(s.current_period_end)}. It does not
-                        renew automatically: pay for the next period from pricing before it ends to keep it.
+                        renew automatically. We remind you a week before it ends.
                       </p>
+                      {open && isOnSale(s.kind, plansOn) ? (
+                        <BuyButton
+                          kind={s.kind}
+                          plan={s.plan}
+                          period={s.period}
+                          toolId={s.tool_id ?? undefined}
+                          variant="outline"
+                          className="mt-4"
+                        >
+                          Renew for another {s.period === "yearly" ? "year" : "month"}
+                          <span className="sr-only">
+                            {" "}
+                            of {planLabel(s.kind, s.plan)}
+                            {s.tools?.name ? ` for ${s.tools.name}` : ""}
+                          </span>
+                        </BuyButton>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -212,6 +235,7 @@ export default async function BillingPage({
                         <div className="flex items-start justify-between gap-3">
                           <div>
                             <p className="text-[15px] font-medium">
+                              {r.is_test ? "Test: " : ""}
                               {planLabel(r.kind, r.plan)}
                               {r.tools?.name ? <span className="font-normal text-muted"> for {r.tools.name}</span> : null}
                             </p>
