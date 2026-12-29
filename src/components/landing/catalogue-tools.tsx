@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Container, Section, SectionHead } from "@/components/ui/container";
-import { ButtonLink } from "@/components/ui/button";
+import { Container, Section } from "@/components/ui/container";
+import { LandingHead } from "./section-head";
 
 /*
   Real tools, each a link to its page (founder, 2026-11-06). Replaces
@@ -44,11 +44,13 @@ const TOOLS = [
 
 export function CatalogueTools() {
   return (
-    <Section id="tools" className="scroll-mt-[68px] border-t border-border">
+    <Section id="tools" className="scroll-mt-[76px] sm:py-28">
       <Container>
-        <SectionHead
-          title="Already in the catalogue"
-          subtitle="Each tool has a page with what it does, what it costs and where it runs."
+        <LandingHead
+          title="Look up the tools you hear about"
+          body="Each one has a page with what it does, what it costs and where it runs."
+          href="/explore"
+          action="Browse everything"
         />
 
         <ul className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 lg:grid-cols-4">
@@ -79,12 +81,6 @@ export function CatalogueTools() {
           ))}
         </ul>
 
-        <div className="mt-8 flex justify-center">
-          <ButtonLink href="/explore" variant="outline" className="h-11 px-6 text-[15px]">
-            Browse everything in Explore
-            <ArrowRight className="size-4" aria-hidden />
-          </ButtonLink>
-        </div>
       </Container>
     </Section>
   );
