@@ -11,6 +11,8 @@ import {
   RotateCcw,
 } from "lucide-react";
 import Link from "next/link";
+import { peekQuestion, QUESTIONS, stashQuestion, takeQuestion, type Audience } from "@/lib/onboarding/questions";
+import { AudienceToggle } from "./audience-toggle";
 import { SparkIcon } from "@/components/ui/spark-icon";
 import { RichText } from "./rich-text";
 import { ResearchActivity, ResearchTrail, type ResearchSummary } from "./research-line";
@@ -18,7 +20,7 @@ import { ModelCards, ToolCards, type ModelCardData, type ToolCitation } from "./
 import { Composer, type Grants, type ModeKey, type Modes } from "./composer";
 import { useNewChatToken } from "./new-chat";
 import { rememberAskModes } from "@/app/actions/settings";
-import { SignInButton } from "@/components/auth/sign-in-prompt";
+import { openSignInPrompt, SignInButton } from "@/components/auth/sign-in-prompt";
 
 type WebSource = { title: string; url: string; snippet: string };
 
@@ -55,16 +57,10 @@ type Turn = {
   question?: string;
 };
 
-/* Questions everyday people ask themselves, not builder questions (founder,
-   2026-11-10). The first three are the launch film's, word for word, so a
-   viewer who taps the spark finds the question they just watched. Each was
-   checked on Ask before it went here. Four keeps the two column grid even. */
-const STARTERS = [
-  "I pay for ChatGPT. Do I need Claude or Gemini too?",
-  "Is there an AI that can make my grandma's old photo move?",
-  "Which AI answers with real sources so it doesn't make things up?",
-  "I make long YouTube videos. Which AI can turn them into short clips?",
-];
+const ASK_PROMPT = {
+  title: "Log in to ask Celpare",
+  body: "It is free. We keep your question, answer it when you are in, and save the chat to your account.",
+};
 
 function uid() {
   return Math.random().toString(36).slice(2);
@@ -89,7 +85,8 @@ export function AskChat({
 }) {
   const [turns, setTurns] = useState<Turn[]>(initialTurns);
   const [conversationId, setConversationId] = useState<string | null>(initialConversationId);
-  const [value, setValue] = useState("");
+  /* A link may fill the box in, never send: only a tap on Celpare asks (D282). */
+  const [value, setValue] = useState(seed ?? "");
   const [busy, setBusy] = useState(false);
   const [modes, setModes] = useState<Modes>(defaultModes);
   /* Refreshed from every answer, so an upgrade in another tab unlocks the
@@ -108,7 +105,8 @@ export function AskChat({
   const inFlight = useRef(false);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    /* An empty chat has nothing to follow, and scrolling it hid the heading. */
+    if (turns.length > 0) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [turns]);
 
   /*
@@ -134,6 +132,14 @@ export function AskChat({
     async (raw: string) => {
       const question = raw.trim();
       if (!question || busy || inFlight.current) return;
+      /* Asking needs an account (founder 2026-12-29). The server refuses too;
+         this keeps the question and brings it back after log in or sign up. */
+      if (!signedIn) {
+        setValue(question);
+        stashQuestion(question);
+        openSignInPrompt(ASK_PROMPT);
+        return;
+      }
       inFlight.current = true;
 
       const userTurn: Turn = { id: uid(), role: "user", content: question };
@@ -168,6 +174,16 @@ export function AskChat({
           body: JSON.stringify({ message: question, history, conversationId, modes }),
           signal: controller.signal,
         });
+
+        /* Logged out in another tab, or the session ended. Keep the question
+           and ask for the login instead of showing an error. */
+        if (res.status === 401) {
+          setTurns((prev) => prev.filter((t) => t.id !== replyId && t.id !== userTurn.id));
+          setValue(question);
+          stashQuestion(question);
+          openSignInPrompt(ASK_PROMPT);
+          return;
+        }
 
         if (!res.ok || !res.body) {
           const data = (await res.json().catch(() => null)) as
@@ -345,15 +361,20 @@ export function AskChat({
         abortRef.current = null;
       }
     },
-    [busy, turns, conversationId, modes],
+    [busy, turns, conversationId, modes, signedIn],
   );
 
+  /* A question asked on another Celpare page, or before logging in. */
   useEffect(() => {
-    if (seed && !seeded.current) {
+    if (seeded.current) return;
+    const id = window.setTimeout(() => {
+      const q = signedIn ? takeQuestion() : peekQuestion();
+      if (!q) return;
       seeded.current = true;
-      void send(seed);
-    }
-  }, [seed, send]);
+      void send(q);
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [send, signedIn]);
 
   const stop = () => abortRef.current?.abort();
 
@@ -429,11 +450,10 @@ export function AskChat({
           />
           {!signedIn ? (
             <p className="mt-3 text-center text-[13px] text-muted">
-              This conversation is not saved.{" "}
               <SignInButton className="underline underline-offset-2 hover:text-foreground">
-                Create an account
+                Log in or sign up
               </SignInButton>{" "}
-              to keep your chats.
+              to ask. It is free.
             </p>
           ) : null}
         </div>
@@ -694,8 +714,9 @@ function EmptyState({
   onPick: (q: string) => void;
   signedIn: boolean;
 }) {
+  const [audience, setAudience] = useState<Audience>("user");
   return (
-    <div className="py-8">
+    <div className="py-2 sm:py-4">
       <h1 className="font-display text-[clamp(1.6rem,4vw,2.1rem)] font-semibold leading-tight">
         Ask Celpare
       </h1>
@@ -703,8 +724,10 @@ function EmptyState({
         Find the right AI for what you are trying to accomplish.
       </p>
 
-      <ul className="mt-7 grid gap-2 sm:grid-cols-2">
-        {STARTERS.map((q) => (
+      <AudienceToggle value={audience} onChange={setAudience} className="mt-5" />
+
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+        {QUESTIONS[audience].map((q) => (
           <li key={q}>
             <button
               type="button"
@@ -729,7 +752,7 @@ function EmptyState({
 
       {!signedIn ? (
         <p className="mt-6 text-[13px] text-muted">
-          You can ask without an account. Chats are not saved unless you sign in.
+          Asking needs a free account, so your chats are saved and stay yours.
         </p>
       ) : null}
 

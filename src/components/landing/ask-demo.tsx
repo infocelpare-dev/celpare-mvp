@@ -153,7 +153,7 @@ export function AskDemo() {
 
       <div
         ref={frame}
-        className="relative overflow-hidden rounded-[28px] border border-border bg-surface text-left"
+        className="relative overflow-hidden rounded-[24px] border border-border bg-background text-left shadow-[0_30px_80px_-50px_rgba(0,0,0,0.45)]"
       >
         {/*
           Two copies in one grid cell. The invisible one is always the FINISHED frame,

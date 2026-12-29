@@ -1,6 +1,5 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { LIMITS } from "./options";
 import { declaredFrom, NO_DECLARED, type DeclaredInterests } from "./prior";
 
 /*
@@ -127,73 +126,4 @@ export async function loadOptions(db: SupabaseClient): Promise<{
       (t) => ({ id: t.id, slug: t.slug, name: t.name, logoUrl: t.logo_url, verified: t.verified, categoryIds: byTool.get(t.id) ?? [] }),
     ),
   };
-}
-
-export type Suggestion = {
-  id: string;
-  username: string;
-  fullName: string | null;
-  avatarUrl: string | null;
-  followers: number;
-  /* Posts in the topics they picked, in the window read. */
-  matches: number;
-};
-
-/*
-  People to follow on the last step: authors of recent visible posts in the
-  topics picked, most matching posts first, then followers. Public accounts
-  only, never yourself, never somebody you already follow. With no topics, the
-  most active authors overall. A suggestion is only ever drawn from public
-  posts, so it reveals nothing a visitor could not see on the feed.
-*/
-export async function suggestPeople(
-  db: SupabaseClient,
-  viewerId: string,
-  topicIds: string[],
-): Promise<Suggestion[]> {
-  let q = db.from("posts")
-    .select("author_id, topic_id")
-    .eq("status", "visible")
-    .is("deleted_at", null)
-    .order("created_at", { ascending: false })
-    .limit(400);
-  if (topicIds.length > 0) q = q.in("topic_id", topicIds);
-  const [{ data: posts, error }, { data: following }] = await Promise.all([
-    q,
-    db.from("follows").select("following_id").eq("follower_id", viewerId).limit(1000),
-  ]);
-  if (error) {
-    console.error("[onboarding] people failed", error.code, error.message);
-    return [];
-  }
-  const followed = new Set(((following ?? []) as { following_id: string }[]).map((f) => f.following_id));
-  const counts = new Map<string, number>();
-  for (const p of (posts ?? []) as { author_id: string }[]) {
-    if (p.author_id === viewerId || followed.has(p.author_id)) continue;
-    counts.set(p.author_id, (counts.get(p.author_id) ?? 0) + 1);
-  }
-  if (counts.size === 0) return [];
-
-  const { data: people, error: pErr } = await db.from("profiles")
-    .select("id, username, full_name, avatar_url, follower_count, is_private, account_status")
-    .in("id", [...counts.keys()].slice(0, 100));
-  if (pErr) {
-    console.error("[onboarding] people profiles failed", pErr.code, pErr.message);
-    return [];
-  }
-  return ((people ?? []) as {
-    id: string; username: string; full_name: string | null; avatar_url: string | null;
-    follower_count: number; is_private: boolean; account_status: string;
-  }[])
-    .filter((p) => !p.is_private && p.account_status === "active" && p.username)
-    .map((p) => ({
-      id: p.id,
-      username: p.username,
-      fullName: p.full_name,
-      avatarUrl: p.avatar_url,
-      followers: p.follower_count ?? 0,
-      matches: counts.get(p.id) ?? 0,
-    }))
-    .sort((a, b) => b.matches - a.matches || b.followers - a.followers || a.username.localeCompare(b.username))
-    .slice(0, LIMITS.PEOPLE);
 }

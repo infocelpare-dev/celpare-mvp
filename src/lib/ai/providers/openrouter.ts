@@ -1,5 +1,5 @@
 import { createOpenAiCompatibleProvider } from "./openai-compatible";
-import { paidModelRefusal } from "./free-only";
+import { FREE_BACKUPS, paidModelRefusal } from "./free-only";
 
 /*
   OpenRouter, the provider for Celpare v1 (D34, revised 2026-09-13).
@@ -21,6 +21,7 @@ export const openrouterProvider = createOpenAiCompatibleProvider({
   requestUsageInStream: true,
   /* Free models only until there is revenue (D229). */
   checkModel: (model) => paidModelRefusal(model, process.env),
+  backupModels: () => [...FREE_BACKUPS],
 });
 
 export function isOpenRouterConfigured() {

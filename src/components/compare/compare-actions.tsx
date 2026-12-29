@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AskLink } from "@/components/ask/ask-link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Bookmark, Check, Share2, X } from "lucide-react";
 import { Button, ButtonLink, buttonVariants } from "@/components/ui/button";
@@ -283,13 +283,13 @@ export function AskAboutComparison({ names }: { names: string[] }) {
       />
       <div className="mt-3 flex items-center justify-between gap-3">
         <p className="text-[12px] text-muted">Opens in Ask Celpare. Nothing is sent until you press Ask.</p>
-        <Link
-          href={`/ask?q=${encodeURIComponent(question.trim().slice(0, 500))}`}
+        <AskLink
+          question={question}
           onClick={() => track({ event: "ask_celpare_from_comparison" })}
           className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-transparent bg-primary px-5 text-sm font-medium text-on-primary transition-colors duration-200 ease-out hover:bg-primary-hover"
         >
           Ask Celpare
-        </Link>
+        </AskLink>
       </div>
     </div>
   );

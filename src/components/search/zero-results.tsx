@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { SearchX } from "lucide-react";
-import { ChipLink } from "@/components/ui/card";
-import { ButtonLink } from "@/components/ui/button";
+import { CHIP_LINK, ChipLink } from "@/components/ui/card";
+import { ButtonLink, buttonVariants } from "@/components/ui/button";
+import { AskLink } from "@/components/ask/ask-link";
 import type { ParsedQuery } from "@/lib/search/types";
 
 /*
@@ -84,9 +85,9 @@ export function ZeroResults({
           can help when the exact words are not in a listing.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
-          <ButtonLink href={`/ask?q=${encodeURIComponent(query.raw)}`}>
+          <AskLink question={query.raw} className={buttonVariants()}>
             Ask Celpare
-          </ButtonLink>
+          </AskLink>
           <ButtonLink href="/explore" variant="outline">
             Browse categories
           </ButtonLink>
@@ -145,9 +146,9 @@ export function WeakMatchNotice({
             {item}
           </ChipLink>
         ))}
-        <ChipLink href={`/ask?q=${encodeURIComponent(query.raw)}`}>
+        <AskLink question={query.raw} className={CHIP_LINK}>
           Ask Celpare instead
-        </ChipLink>
+        </AskLink>
       </div>
     </section>
   );

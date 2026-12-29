@@ -29,6 +29,9 @@ export type EndpointConfig = {
   requestUsageInStream?: boolean;
   /* Null to allow the model, or why not. Checked before every request (D229). */
   checkModel?: (model: string) => string | null;
+  /* Models the gateway may answer with, in order, when the first one fails
+     (OpenRouter's `models` field). Checked like the first one. */
+  backupModels?: (model: string) => string[];
 };
 
 type Delta = {
@@ -96,8 +99,10 @@ export function createOpenAiCompatibleProvider(cfg: EndpointConfig) {
   }
 
   function body(req: AiRequest, stream: boolean) {
+    const backups = (cfg.backupModels?.(req.model) ?? []).filter((m) => m !== req.model && !cfg.checkModel?.(m));
     return JSON.stringify({
       model: req.model,
+      ...(backups.length > 0 ? { models: [req.model, ...backups] } : {}),
       stream,
       temperature: req.temperature ?? 0.3,
       max_tokens: req.maxOutputTokens,

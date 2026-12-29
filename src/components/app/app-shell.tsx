@@ -7,10 +7,12 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { SparkIcon } from "@/components/ui/spark-icon";
 import { Logo } from "@/components/ui/logo";
 import { AppSidebar } from "./app-sidebar";
+import { GuestTabs } from "./guest-tabs";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { UpgradeIcon } from "./upgrade-icon";
 import { SignInButton } from "@/components/auth/sign-in-prompt";
 import { useScrollMemory } from "./use-scroll-memory";
+import { cn } from "@/lib/utils";
 
 /*
   The frame every page inside Celpare sits in: a thin bar across the top, the
@@ -76,7 +78,7 @@ export function AppShell({
             <Button
               variant="ghost"
               size="sm"
-              className="w-9 px-0"
+              className={cn("w-9 px-0", !signedIn && "lg:hidden")}
               onClick={() => setOpen(true)}
               aria-label="Open navigation"
               aria-expanded={open}
@@ -86,7 +88,9 @@ export function AppShell({
             </Button>
             {/* The bar carries the logo at every width now, because the sidebar
                 that used to carry it is closed by default. */}
-            <Logo wordmarkClassName="hidden sm:inline" />
+            <span className={cn(!signedIn && "lg:hidden")}>
+              <Logo wordmarkClassName="hidden sm:inline" />
+            </span>
           </div>
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
@@ -155,6 +159,8 @@ export function AppShell({
             {children}
           </main>
         </div>
+
+        {signedIn ? null : <GuestTabs />}
       </div>
     </div>
   );

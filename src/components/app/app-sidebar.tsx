@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Compass, CreditCard, Newspaper, Scale, Settings, User, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
 import { SparkIcon } from "@/components/ui/spark-icon";
 import { cn } from "@/lib/utils";
@@ -26,7 +26,7 @@ import { SignInButton } from "@/components/auth/sign-in-prompt";
   time.
 */
 
-const LINKS: {
+export const LINKS: {
   href: string;
   label: string;
   icon: (props: { className?: string }) => React.ReactNode;
@@ -53,6 +53,8 @@ export function AppSidebar({
      else, so the section simply is not there. */
   adminLink,
 }: {
+  /* Signed out, the sections stay in view from lg up: somebody who skipped
+     sign up saw only Ask Celpare and no sign of the rest (founder 2026-12-29). */
   open: boolean;
   onClose: () => void;
   /* Settings only exists for an account, and the rail that used to carry it is
@@ -74,7 +76,7 @@ export function AppSidebar({
           type="button"
           aria-label="Close navigation"
           onClick={onClose}
-          className="fixed inset-0 z-30 bg-black/40"
+          className={cn("fixed inset-0 z-30 bg-black/40", !signedIn && "lg:hidden")}
         />
       ) : null}
 
@@ -83,19 +85,19 @@ export function AppSidebar({
         aria-label="Celpare"
         className={cn(
           "z-40 flex w-[248px] shrink-0 flex-col border-r border-border bg-background",
-          "fixed inset-y-0 left-0 transition-transform duration-200 ease-out",
-          open ? "translate-x-0" : "-translate-x-full",
+          "fixed inset-y-0 left-0 transition-[transform,visibility] duration-200 ease-out",
+          /* invisible, so a closed drawer is out of the tab order and out of
+             the accessibility tree, not only out of view. */
+          open ? "visible translate-x-0" : "invisible -translate-x-full",
+          !signedIn && "lg:visible lg:static lg:translate-x-0",
         )}
-        /* Hidden from assistive tech as well as from view when closed, so the
-           six links are not read out from behind the page. */
-        aria-hidden={!open}
       >
         <div className="flex h-[68px] shrink-0 items-center justify-between gap-2 border-b border-border px-4">
           <Logo />
           <Button
             variant="ghost"
             size="sm"
-            className="w-9 px-0"
+            className={cn("w-9 px-0", !signedIn && "lg:hidden")}
             aria-label="Close navigation"
             onClick={onClose}
           >
@@ -155,7 +157,18 @@ export function AppSidebar({
           </ul>
         </nav>
 
-        {adminLink ? (
+        {!signedIn ? (
+          <div className="mt-auto shrink-0 border-t border-border p-4">
+            <p className="text-[13px] leading-relaxed text-muted">
+              Create a free account to save chats and tools.
+            </p>
+            <ButtonLink href="/signup" prefetch={false} size="sm" className="mt-3 w-full">
+              Create an account
+            </ButtonLink>
+          </div>
+        ) : null}
+
+        {signedIn && adminLink ? (
           <div className="shrink-0 border-t border-border p-2" onClick={onClose}>
             {adminLink}
           </div>

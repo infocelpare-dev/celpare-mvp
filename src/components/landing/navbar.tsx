@@ -31,6 +31,7 @@ const nav: NavItem[] = [
     items: [
       { href: "/#ask", label: "Ask Celpare", note: "Describe the job, get the right tool" },
       { href: "/#compare", label: "Compare", note: "Plans, prices and features side by side" },
+      { href: "/#models", label: "AI Models", note: "The newest models and their prices" },
       { href: "/#tools", label: "AI Tools", note: "Tools from the catalogue" },
       { href: "/explore", label: "Explore", note: "Browse tools, models and the community" },
     ],

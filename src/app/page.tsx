@@ -2,6 +2,8 @@ import { Navbar } from "@/components/landing/navbar";
 import { Hero } from "@/components/landing/hero";
 import { AskDemo } from "@/components/landing/ask-demo";
 import { ComparePreview } from "@/components/landing/compare-preview";
+import { ModelsPreview } from "@/components/landing/models-preview";
+import { Audiences } from "@/components/landing/audiences";
 import { CatalogueTools } from "@/components/landing/catalogue-tools";
 import { CTA } from "@/components/landing/cta";
 import { Footer } from "@/components/landing/footer";
@@ -28,9 +30,11 @@ export default function Home() {
         <section id="ask" className="scroll-mt-[84px] pb-4">
           <div
             style={{ "--reveal-delay": "380ms" } as React.CSSProperties}
-            className="reveal-load mx-auto w-full max-w-[1140px] px-4 sm:px-6"
+            className="reveal-load mx-auto w-full max-w-[1240px] px-3 sm:px-6"
           >
-            <AskDemo />
+            <div className="rounded-[32px] bg-surface p-2.5 sm:rounded-[44px] sm:p-10">
+              <AskDemo />
+            </div>
           </div>
         </section>
         {/* Each section fades up as it scrolls in. CSS only, see .reveal in globals.css. */}
@@ -38,7 +42,13 @@ export default function Home() {
           <ComparePreview />
         </div>
         <div className="reveal">
+          <ModelsPreview />
+        </div>
+        <div className="reveal">
           <CatalogueTools />
+        </div>
+        <div className="reveal">
+          <Audiences />
         </div>
         <div className="reveal">
           <CTA />

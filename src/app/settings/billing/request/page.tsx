@@ -8,6 +8,7 @@ import { BackLink } from "@/components/ui/back-link";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { BuyButton } from "@/components/billing/buy-button";
+import { CardSafety } from "@/components/billing/card-safety";
 import {
   formatMoney,
   isOnSale,
@@ -161,6 +162,8 @@ export default async function BillingRequestPage({
               </Link>
               .
             </p>
+
+            <CardSafety className="mt-5" />
 
             {canTest ? (
               <div className="mt-8 rounded-2xl border border-border p-5">

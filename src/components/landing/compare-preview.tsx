@@ -1,7 +1,7 @@
 import Image from "next/image";
-import { ArrowRight, Scale } from "lucide-react";
-import { Container, Section, SectionHead } from "@/components/ui/container";
-import { ButtonLink } from "@/components/ui/button";
+import { Scale } from "lucide-react";
+import { Container, Section } from "@/components/ui/container";
+import { LandingHead } from "./section-head";
 import { cn } from "@/lib/utils";
 
 /*
@@ -116,11 +116,13 @@ function CellBody({ cell }: { cell: Cell }) {
 
 export function ComparePreview() {
   return (
-    <Section id="compare" className="scroll-mt-[68px] border-t border-border">
+    <Section id="compare" className="scroll-mt-[76px] sm:py-28">
       <Container>
-        <SectionHead
+        <LandingHead
           title="Compare before you pay"
-          subtitle="Plans, limits and platforms side by side, each from the tool's own pricing page. Nothing is ranked."
+          body="Plans, limits and platforms side by side, each from the tool's own pricing page. Nothing is ranked."
+          href={HREF}
+          action="Open this comparison"
         />
 
         <figure>
@@ -232,12 +234,6 @@ export function ComparePreview() {
           </figcaption>
         </figure>
 
-        <div className="mt-8 flex justify-center">
-          <ButtonLink href={HREF} variant="outline" className="h-11 px-6 text-[15px]">
-            Open this comparison
-            <ArrowRight className="size-4" aria-hidden />
-          </ButtonLink>
-        </div>
       </Container>
     </Section>
   );

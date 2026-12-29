@@ -63,8 +63,12 @@ export type RoleKey = (typeof ROLES)[number]["key"];
 export type GoalKey = (typeof GOALS)[number]["key"];
 export type HeardKey = (typeof HEARD_FROM)[number]["key"];
 
-export const STEPS = ["role", "goals", "interests", "tools", "crypto", "heard", "people"] as const;
-export type StepKey = (typeof STEPS)[number];
+/*
+  The one question after sign up since 2026-12-29 (D279): use AI, or build it?
+  Stored as two of the roles above, so nothing in the database changes. The
+  other lists stay for Settings and for reading the older answers in admin.
+*/
+export const AUDIENCE_ROLE = { user: "everyday", developer: "developer" } as const satisfies Record<string, RoleKey>;
 
 export const ROLE_KEYS = ROLES.map((r) => r.key) as [RoleKey, ...RoleKey[]];
 export const GOAL_KEYS = GOALS.map((g) => g.key) as [GoalKey, ...GoalKey[]];
@@ -76,10 +80,6 @@ export const LIMITS = {
   TOPICS: 20,
   TOOLS: 30,
   HEARD_OTHER: 60,
-  /* People suggested on the last step. */
-  PEOPLE: 8,
-  /* Interests worth nudging towards, not enforced. */
-  SUGGESTED_INTERESTS: 3,
 } as const;
 
 /* The campaign tag: `?ref=` or `?utm_source=` on any landing link, first touch. */

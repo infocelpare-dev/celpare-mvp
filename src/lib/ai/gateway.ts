@@ -149,6 +149,11 @@ export async function ask(input: AskInput): Promise<GatewayResponse & { identity
 
   // 1 and 2
   const identity = await identify();
+  /* Asking needs an account (D282). Decided here and not only in the browser,
+     so calling the endpoint directly costs nothing either. */
+  if (!identity.userId) {
+    return { ok: false, kind: "sign_in", message: "Log in or create a free account to ask Celpare." };
+  }
   const limits = PLAN_LIMITS[identity.plan];
   const provider = getProvider();
   const { main } = models();

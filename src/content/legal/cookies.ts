@@ -12,7 +12,7 @@ export const cookies: Doc = {
   slug: "cookies",
   title: "Cookie Policy",
   description: "Every cookie and browser storage item Celpare uses, what it is for and how long it lasts.",
-  version: "1.4",
+  version: "1.5",
   effective: "2026-11-20",
   summary: [
     "Celpare uses only its own cookies, and only ones it needs to work.",
@@ -35,7 +35,7 @@ export const cookies: Doc = {
               ["cp_plans", "Remembers that you just logged in, so the plans are shown once after a login and not again until the next one", "Until you continue, log out or close the browser"],
               ["cp_active", "When this browser last used Celpare while signed in, so a session left unused for 3 days is logged out", "400 days, read only while you are signed in"],
               ["cp_device", "A random id for this browser, so we can email you when your account is used from a new one", "400 days"],
-              ["celpare_anon", "A random, signed id used when you are signed out: it applies the daily question limit to Ask Celpare, and limits how often the same sponsored tool is shown to you. It is not linked to any account", "180 days"],
+              ["celpare_anon", "A random, signed id used when you are signed out: it limits how often the same sponsored tool is shown to you. It is not linked to any account", "180 days"],
               ["cp_seen", "The last posts you saw in the feed, so they are not shown again straight away", "2 days"],
             ],
           },
@@ -52,6 +52,7 @@ export const cookies: Doc = {
             rows: [
               ["localStorage: theme", "Your light, dark or system choice", "Until you clear it"],
               ["sessionStorage", "A random id for the current tab, used to count feed, video, Explore and recommendation impressions once", "Until the tab closes"],
+              ["sessionStorage: cp_question", "The question you typed before opening Ask Celpare or logging in, so it can be asked when you get there", "Until it is asked, 24 hours, or the tab closes"],
             ],
           },
         },
@@ -69,6 +70,7 @@ export const cookies: Doc = {
     },
   ],
   changes: [
+    { version: "1.5", date: "2026-12-29", note: "Added the question kept while you log in to ask Celpare. Ask Celpare now needs an account, so celpare_anon no longer counts questions." },
     { version: "1.4", date: "2026-11-20", note: "Added cp_active, which logs out a session left unused for 3 days." },
     { version: "1.3", date: "2026-11-15", note: "Says that session recordings store nothing in the browser." },
     { version: "1.2", date: "2026-11-11", note: "Says that visits are counted on our server with nothing stored in the browser." },

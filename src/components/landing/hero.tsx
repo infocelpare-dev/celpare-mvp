@@ -1,89 +1,36 @@
-import { ArrowRight } from "lucide-react";
-import { Container, Section } from "@/components/ui/container";
-import { ButtonLink } from "@/components/ui/button";
+import { Container } from "@/components/ui/container";
+import { HeroAsk } from "./hero-ask";
 
 /*
-  The ElevenLabs hero shape (D122): a large, light headline on the left, the
-  description set against it on the right, and the two pill actions under the
-  headline. No image beside it: the page is carried by type, and the product
-  preview directly below is the picture.
-
-  One primary CTA, per the Hero-Centric pattern. Try Celpare is the filled pill;
-  Request a demo is the outlined one.
+  The hero is the product (founder 2026-12-29): the tagline, one sentence and a
+  question box that works. The founder block that sat here moved to its own
+  section, Audiences, so one thing is asked of a visitor at a time.
 */
+const delay = (ms: number) => ({ "--reveal-delay": `${ms}ms` }) as React.CSSProperties;
+
 export function Hero() {
   return (
-    <Section className="pb-12 pt-6 sm:pt-10 lg:pb-16 lg:pt-12">
+    <section className="pb-14 pt-10 text-center sm:pb-20 sm:pt-14">
       <Container>
-        {/* Centred, not bottom aligned: with the founder block the right column
-            is as tall as the left, and bottom alignment pushed its text up and
-            the headline down (founder, 2026-09-25). */}
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-center lg:gap-16">
-          <div>
-            <p className="reveal-load inline-flex items-center gap-2 text-[14px] text-muted">
-              <span aria-hidden className="size-1.5 rounded-full bg-accent" />
-              The home for AI tools and models
-            </p>
-
-            <h1
-              style={{ "--reveal-delay": "90ms" } as React.CSSProperties}
-              className="reveal-load mt-5 font-display text-[clamp(2.75rem,7vw,5rem)] font-normal leading-[1.02] tracking-[-0.035em]">
-              Right tool.
-              <br />
-              Right result.
-            </h1>
-
-            <div
-              style={{ "--reveal-delay": "260ms" } as React.CSSProperties}
-              className="reveal-load mt-9 flex flex-wrap items-center gap-3"
-            >
-              <ButtonLink href="/get-started" className="h-12 px-7 text-[16px]">
-                Try Celpare
-                <ArrowRight className="h-4 w-4" aria-hidden />
-              </ButtonLink>
-              <ButtonLink
-                href="/demo"
-                variant="outline"
-                className="h-12 px-7 text-[16px]"
-              >
-                Request a demo
-              </ButtonLink>
-            </div>
-          </div>
-
-          <div
-            style={{ "--reveal-delay": "180ms" } as React.CSSProperties}
-            className="reveal-load"
-          >
-            <p className="max-w-[46ch] text-[18px] leading-[1.55] text-foreground sm:text-[19px]">
-              Celpare is an AI-powered platform for finding, comparing,
-              researching and recommending AI tools, models and software, with
-              community features in one ecosystem for AI users, developers and
-              startups.
-            </p>
-            <p className="mt-4 text-[14px] text-muted">
-              Free to start. No card required.
-            </p>
-
-            {/*
-              For founders (founder instruction 2026-09-25). More details opens
-              /startups since 2026-11-04 (D237).
-            */}
-            <div className="mt-10">
-              <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-foreground">
-                As a founder: grow your startup with Celpare
-              </p>
-              <ButtonLink
-                href="/startups"
-                variant="outline"
-                className="mt-4 h-11 px-6 text-[15px]"
-              >
-                More details
-              </ButtonLink>
-            </div>
-          </div>
+        <h1 className="reveal-load font-display text-[clamp(3.1rem,8vw,6rem)] font-normal leading-[0.98] tracking-[-0.045em]">
+          Right tool.
+          <br />
+          Right result.
+        </h1>
+        <p
+          style={delay(100)}
+          className="reveal-load mx-auto mt-6 max-w-[46ch] text-[18px] leading-[1.55] text-muted sm:text-[20px]"
+        >
+          Say what you need in plain words. Celpare finds, compares and
+          recommends the AI tools and models that fit.
+        </p>
+        <div style={delay(200)} className="reveal-load mt-8">
+          <HeroAsk />
         </div>
+        <p style={delay(280)} className="reveal-load mt-7 text-[14px] text-muted">
+          Free to start. No card required.
+        </p>
       </Container>
-    </Section>
+    </section>
   );
 }

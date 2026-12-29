@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CardSafety } from "@/components/billing/card-safety";
 import {
   BadgeCheck,
   Code,
@@ -143,6 +144,7 @@ export function PlanPicker({
           "Paid plans open soon. Prices in USD."
         )}
       </p>
+      {billingOpen ? <CardSafety className="mx-auto mt-5 max-w-[640px]" /> : null}
     </>
   );
 }

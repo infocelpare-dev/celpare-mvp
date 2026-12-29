@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { stashQuestion } from "@/lib/onboarding/questions";
 
 /*
   The entry point to Ask Celpare from elsewhere in the product.
@@ -19,8 +20,8 @@ export function AskBox({ autoFocus = false }: { autoFocus?: boolean }) {
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const q = value.trim();
-    router.push(q ? `/ask?q=${encodeURIComponent(q.slice(0, 500))}` : "/ask");
+    stashQuestion(value);
+    router.push("/ask");
   }
 
   return (

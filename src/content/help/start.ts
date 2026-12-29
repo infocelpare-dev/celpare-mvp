@@ -23,7 +23,7 @@ export const gettingStarted: Doc = {
             "From then on, logging in with a password also asks for a code from your email. Logging in with Google is one step.",
           ],
         },
-        "You can browse the community feed, tools and models without an account, and ask Ask Celpare a few questions a day. Posting, saving, following and messaging need an account. You must be 13 or older, and under 18 you need a parent's or guardian's permission ([Terms](/legal/terms#eligibility)).",
+        "You can browse the community feed, tools and models without an account. Asking Ask Celpare, posting, saving, following and messaging need an account. You must be 13 or older, and under 18 you need a parent's or guardian's permission ([Terms](/legal/terms#eligibility)).",
       ],
     },
     {
@@ -100,7 +100,7 @@ export const plans: Doc = {
       heading: "Today",
       blocks: [
         "Yes. Every account starts on the Free plan and can stay on it. Your plan and your daily Ask Celpare allowance are shown at the top of [Settings](/settings). The allowance resets at midnight.",
-        "Signed out, you can ask a few questions a day without an account. Nothing you ask while signed out is saved.",
+        "Asking needs an account, which is free. If you type a question before logging in, it is kept in your browser and asked when you come back.",
       ],
     },
     {

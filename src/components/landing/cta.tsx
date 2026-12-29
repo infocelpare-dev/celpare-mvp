@@ -10,21 +10,21 @@ import { ButtonLink } from "@/components/ui/button";
 */
 export function CTA() {
   return (
-    <Section className="border-t border-border">
+    <Section className="sm:py-32">
       <Container>
         <div className="px-6 py-6 text-center sm:px-10">
-          <h2 className="mx-auto max-w-[20ch] font-display text-[clamp(1.7rem,3.5vw,2.5rem)] font-bold leading-tight text-foreground">
+          <h2 className="mx-auto max-w-[16ch] font-display text-[clamp(2.5rem,6.5vw,4.75rem)] font-normal leading-[1.02] tracking-[-0.04em] text-foreground">
             Ready to stop guessing?
           </h2>
-          <p className="mx-auto mt-3 max-w-[48ch] text-[16px] leading-relaxed text-muted">
+          <p className="mx-auto mt-6 max-w-[48ch] text-[18px] leading-relaxed text-muted">
             Find the right AI tool in minutes instead of an afternoon of tabs.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <ButtonLink href="/get-started">
+            <ButtonLink href="/get-started" className="h-12 px-7 text-[16px]">
               Try Celpare
               <ArrowRight className="h-4 w-4" aria-hidden />
             </ButtonLink>
-            <ButtonLink href="/demo" variant="outline">
+            <ButtonLink href="/demo" variant="outline" className="h-12 px-7 text-[16px]">
               Request a demo
             </ButtonLink>
           </div>

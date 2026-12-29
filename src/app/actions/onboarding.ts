@@ -7,13 +7,10 @@ import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import {
   cleanRef,
   GOAL_KEYS,
-  HEARD_KEYS,
   LIMITS,
   REF_COOKIE,
   ROLE_KEYS,
-  STEPS,
 } from "@/lib/onboarding/options";
-import { suggestPeople, type Suggestion } from "@/lib/onboarding/server";
 
 export type OnboardingResult = { ok: boolean; message: string };
 
@@ -33,10 +30,7 @@ const schema = z.object({
   categoryIds: uuidList(LIMITS.CATEGORIES).optional(),
   topicIds: uuidList(LIMITS.TOPICS).optional(),
   toolIds: uuidList(LIMITS.TOOLS).optional(),
-  usesCrypto: z.boolean().nullable().optional(),
-  heardFrom: z.enum(HEARD_KEYS).nullable().optional(),
-  heardOther: z.string().trim().max(LIMITS.HEARD_OTHER).optional(),
-  skipped: z.enum(STEPS).optional(),
+  skipped: z.literal("role").optional(),
 });
 
 export type OnboardingInput = z.input<typeof schema>;
@@ -84,11 +78,6 @@ export async function saveOnboarding(input: OnboardingInput): Promise<Onboarding
   if (d.categoryIds !== undefined) patch.category_ids = await existing(s, "categories", d.categoryIds);
   if (d.topicIds !== undefined) patch.topic_ids = await existing(s, "topics", d.topicIds);
   if (d.toolIds !== undefined) patch.tool_ids = await existing(s, "tools", d.toolIds);
-  if (d.usesCrypto !== undefined) patch.uses_crypto = d.usesCrypto;
-  if (d.heardFrom !== undefined) {
-    patch.heard_from = d.heardFrom;
-    patch.heard_from_other = d.heardFrom === "other" && d.heardOther ? d.heardOther : null;
-  }
 
   if (d.skipped) {
     const { data } = await s.db.from("user_onboarding").select("skipped").eq("user_id", s.userId).maybeSingle();
@@ -106,19 +95,9 @@ export async function saveOnboarding(input: OnboardingInput): Promise<Onboarding
   return { ok: true, message: "Saved." };
 }
 
-/* People for the last step, from the topics picked a moment ago. */
-export async function suggestFollows(topicIds: string[]): Promise<Suggestion[]> {
-  const parsed = uuidList(LIMITS.TOPICS).safeParse(topicIds);
-  if (!parsed.success) return [];
-  const s = await session();
-  if (!s) return [];
-  return suggestPeople(s.db, s.userId, parsed.data);
-}
-
 /*
   Done, at the end of the last step. Shown once (founder 2026-10-31), so this
-  sets onboarded_at, which is in the owner's update grant on profiles. There
-  is no Skip all (founder 2026-10-31); each step has its own Skip.
+  sets onboarded_at, which is in the owner's update grant on profiles.
 */
 export async function finishOnboarding(): Promise<OnboardingResult> {
   const s = await session();

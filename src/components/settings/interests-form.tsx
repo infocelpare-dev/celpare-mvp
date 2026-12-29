@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/onboarding/chips";
-import { ToolPicker } from "@/components/onboarding/onboarding-flow";
+import { ToolPicker } from "@/components/onboarding/tool-picker";
 import { saveOnboarding, type OnboardingInput } from "@/app/actions/onboarding";
 import { GOALS, ROLES } from "@/lib/onboarding/options";
 import type { Option, ToolOption } from "@/lib/onboarding/server";

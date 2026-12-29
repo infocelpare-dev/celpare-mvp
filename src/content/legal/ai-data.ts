@@ -15,12 +15,12 @@ export const aiData: Doc = {
   slug: "ai-data",
   title: "AI and your data",
   description: "How Ask Celpare answers questions, what it sends to an AI model provider and to web search, and what it keeps.",
-  version: "1.0",
+  version: "1.1",
   effective: "2026-10-07",
   summary: [
     "Your question, with recent messages from the same chat and the catalogue facts Celpare found, is sent to an AI model provider to write the answer. Your name and email are not sent.",
     "The current provider may log questions for security and to improve its products, without your identity. Do not put passwords, secrets or other people's personal data into a question.",
-    "Signed out questions are never saved. Signed in, a chat is saved to your account only while chat history is on, and you can delete it.",
+    "Asking needs an account. A chat is saved to your account only while chat history is on, and you can delete it.",
     "Celpare does not use your questions to train its own models. It has none.",
   ],
   sections: [
@@ -96,5 +96,5 @@ export const aiData: Doc = {
       ],
     },
   ],
-  changes: [{ version: "1.0", date: "2026-10-07", note: "First version." }],
+  changes: [{ version: "1.1", date: "2026-12-29", note: "Ask Celpare now needs an account." }, { version: "1.0", date: "2026-10-07", note: "First version." }],
 };

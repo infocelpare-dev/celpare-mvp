@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { BuyButton } from "@/components/billing/buy-button";
+import { CardSafety } from "@/components/billing/card-safety";
 import { Button, ButtonLink } from "@/components/ui/button";
 import type { SponsorChoice } from "@/lib/sponsored/choice";
 
@@ -127,6 +128,7 @@ export function SponsorToolPicker({
           </Button>
         )}
       </div>
+      {billingOpen ? <CardSafety className="mt-4" /> : null}
     </div>
   );
 }

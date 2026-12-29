@@ -52,6 +52,9 @@ export function Badge({
 }
 
 /* Interactive. Navigates or filters. */
+export const CHIP_LINK =
+  "inline-flex min-w-0 items-center whitespace-nowrap rounded-full border border-border px-3 py-1 text-[13px] text-muted transition-colors duration-200 ease-out hover:bg-surface hover:text-foreground";
+
 export function ChipLink({
   className,
   ...props
@@ -59,7 +62,7 @@ export function ChipLink({
   return (
     <Link
       className={cn(
-        "inline-flex min-w-0 items-center whitespace-nowrap rounded-full border border-border px-3 py-1 text-[13px] text-muted transition-colors duration-200 ease-out hover:bg-surface hover:text-foreground",
+        CHIP_LINK,
         className,
       )}
       {...props}

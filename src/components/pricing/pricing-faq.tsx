@@ -24,7 +24,7 @@ const COMMON = [
   },
   {
     q: "Will I be charged again?",
-    a: "No. Each payment covers one month or one year and nothing renews by itself. Celpare never sees or keeps your card number. We remind you a week before it ends, and Renew on your billing page adds the next period.",
+    a: "No. Each payment covers one month or one year and nothing renews by itself. Celpare never sees or keeps your card number, and SifaloPay tells us it does not save card details either. We remind you a week before it ends, and Renew on your billing page adds the next period.",
   },
   {
     q: "Can I get a refund?",
