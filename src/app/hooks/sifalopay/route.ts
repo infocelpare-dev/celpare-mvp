@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { settlePayment, SettleError } from "@/lib/billing/settle";
-import { isSid, sifaloConfigured, verifyPayment, verifyWebhook, webhookSecret } from "@/lib/billing/sifalopay";
+import { isSid, sifaloConfigured, verifyPayment, webhookMode } from "@/lib/billing/sifalopay";
 import { hasServiceRole } from "@/lib/supabase/admin";
 
 /*
@@ -11,7 +11,7 @@ import { hasServiceRole } from "@/lib/supabase/admin";
   2. The payment is then asked for again with our own login (verify v2), and
      only that answer is used, so a replayed or crafted body cannot set the
      status, the amount or the order.
-  3. billing_card_update is safe to repeat, so retries change nothing.
+  3. billing_card_settle is safe to repeat, so retries change nothing.
 
   It is the backup for a customer who closes the page after paying: coming back
   to Celpare settles the payment too. Answers 200 when handled or when a retry
@@ -26,20 +26,18 @@ export function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const secret = webhookSecret();
-  if (!sifaloConfigured() || !secret || !hasServiceRole()) {
+  if (!sifaloConfigured() || !hasServiceRole()) {
     return NextResponse.json({ error: "not configured" }, { status: 503 });
   }
 
   const raw = await request.text();
   if (raw.length > 20_000) return NextResponse.json({ error: "too large" }, { status: 413 });
-  const signed = verifyWebhook({
+  const mode = webhookMode({
     raw,
     timestamp: request.headers.get("x-sifalo-timestamp"),
     signature: request.headers.get("x-sifalo-signature"),
-    secret,
   });
-  if (!signed) {
+  if (!mode) {
     console.warn("[billing] SifaloPay webhook with a bad signature refused");
     return NextResponse.json({ error: "bad signature" }, { status: 401 });
   }
@@ -53,9 +51,9 @@ export async function POST(request: NextRequest) {
   if (!isSid(sid)) return NextResponse.json({ ok: true, ignored: "no payment" });
 
   try {
-    const payment = await verifyPayment({ sid });
+    const payment = await verifyPayment({ sid }, mode);
     if (!payment || payment.sid !== sid) return NextResponse.json({ ok: true, ignored: "unknown payment" });
-    const { result } = await settlePayment(payment);
+    const { result } = await settlePayment(payment, mode);
     return NextResponse.json({ ok: true, result });
   } catch (e) {
     if (e instanceof SettleError && e.permanent) return NextResponse.json({ ok: true, ignored: "not a Celpare order" });

@@ -47,7 +47,8 @@ type Row = {
   billing_name: string;
   billing_email: string;
   company: string | null;
-  country: string;
+  country: string | null;
+  is_test: boolean;
   address: string | null;
   tax_id: string | null;
   note: string | null;
@@ -80,7 +81,7 @@ export default async function BillingRequestAdminPage({ params }: { params: Prom
     session.db
       .from("billing_requests")
       .select(
-        "id, user_id, kind, plan, period, amount_cents, currency, billing_name, billing_email, company, country, address, tax_id, note, status, reject_reason, activated_at, created_at, subscription_id, tools(name, slug)",
+        "id, user_id, kind, plan, period, amount_cents, currency, billing_name, billing_email, company, country, is_test, address, tax_id, note, status, reject_reason, activated_at, created_at, subscription_id, tools(name, slug)",
       )
       .eq("id", id)
       .maybeSingle<Row>(),
@@ -134,7 +135,7 @@ export default async function BillingRequestAdminPage({ params }: { params: Prom
   return (
     <>
       <PageHeader
-        title={`${planLabel(r.kind, r.plan)}, ${periodLabel(r.period)}`}
+        title={`${r.is_test ? "Test: " : ""}${planLabel(r.kind, r.plan)}, ${periodLabel(r.period)}`}
         lead={`${amount} requested by ${r.billing_name}.`}
         action={<StatusBadge tone={BILLING_STATUS_TONE[label]}>{label}</StatusBadge>}
       />
@@ -178,14 +179,14 @@ export default async function BillingRequestAdminPage({ params }: { params: Prom
             </Panel>
           </Section>
 
-          <Section title="Billing details" lead="What the customer gave for the receipt.">
+          <Section title="Billing details" lead="From their account, or typed at checkout before 29 December 2026.">
             <Panel className="px-4">
               <FieldList>
                 <Field label="Name">{r.billing_name}</Field>
                 <Field label="Billing email" mono>
                   {r.billing_email}
                 </Field>
-                <Field label="Country">{r.country}</Field>
+                {r.country ? <Field label="Country">{r.country}</Field> : null}
                 {r.company ? <Field label="Company">{r.company}</Field> : null}
                 {r.address ? <Field label="Address">{r.address}</Field> : null}
                 {r.tax_id ? <Field label="Tax or VAT number">{r.tax_id}</Field> : null}

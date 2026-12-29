@@ -7,7 +7,7 @@ import { AdminLink } from "@/components/app/admin-link";
 import { BackLink } from "@/components/ui/back-link";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
-import { BillingRequestForm } from "@/components/billing/request-form";
+import { BuyButton } from "@/components/billing/buy-button";
 import {
   formatMoney,
   isOnSale,
@@ -18,7 +18,7 @@ import {
   type BillingKind,
   type BillingPeriod,
 } from "@/lib/billing/catalog";
-import { countries } from "@/lib/billing/countries";
+import { sifaloConfigured } from "@/lib/billing/sifalopay";
 import { arePaidPlansOn, isBillingOpen } from "@/lib/platform/settings";
 import { DEVELOPER_PLANS, INDIVIDUAL_PLANS, yearlyCents } from "@/lib/pricing/plans";
 import { SPONSORSHIP_PRICE_CENTS } from "@/lib/sponsored/config";
@@ -32,7 +32,8 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 /*
-  The paid plan request (phase BILL, D239). The price shown is the one /pricing
+  One plan and one Pay button (D278). Pricing goes straight to the payment
+  page; this page is for links that name a plan, and for test payments. The price shown is the one /pricing
   shows (plans.ts); the price billed is read by the database from
   billing_prices, and a test keeps the two equal.
 */
@@ -87,7 +88,8 @@ export default async function BillingRequestPage({
     }
   }
 
-  const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
+  /* Decides only what is drawn; billing_buy refuses a test from anybody else. */
+  const { data: canTest } = await supabase.rpc("has_admin_capability", { p_capability: "billing.verify" });
   const cents = valid ? shownPrice(kind as BillingKind, plan, period) : null;
 
   return (
@@ -123,11 +125,6 @@ export default async function BillingRequestPage({
           </div>
         ) : (
           <>
-            <p className="mt-3 text-[15px] leading-relaxed text-muted">
-              Add your details for the receipt, then pay with your debit or credit card on the secure SifaloPay page.
-              Your plan switches on by itself as soon as the payment is confirmed.
-            </p>
-
             <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-2xl border border-border p-5 text-[15px]">
               <dt className="text-muted">Plan</dt>
               <dd className="font-medium">{planLabel(kind as BillingKind, plan)}</dd>
@@ -146,17 +143,55 @@ export default async function BillingRequestPage({
               </dd>
             </dl>
 
-            <div className="mt-8">
-              <BillingRequestForm
-                kind={kind}
-                plan={plan}
-                period={period}
-                toolId={kind === "sponsorship" ? q.tool : undefined}
-                defaultName={profile?.full_name ?? ""}
-                defaultEmail={user.email ?? ""}
-                countries={countries()}
-              />
-            </div>
+            <BuyButton
+              kind={kind}
+              plan={plan}
+              period={period}
+              toolId={kind === "sponsorship" ? q.tool : undefined}
+              className="mt-6"
+              describedBy="pay-note"
+            >
+              Pay {formatMoney(cents)}
+            </BuyButton>
+            <p id="pay-note" className="mt-3 text-[13px] leading-relaxed text-muted">
+              You pay by card on SifaloPay and your plan switches on by itself. It does not renew automatically. Full
+              refund within 24 hours. By paying you agree to the{" "}
+              <Link href="/legal/paid-plans" className="underline underline-offset-2">
+                Paid Plans Terms
+              </Link>
+              .
+            </p>
+
+            {canTest ? (
+              <div className="mt-8 rounded-2xl border border-border p-5">
+                <h2 className="text-[15px] font-medium">Test payment (only you see this)</h2>
+                {sifaloConfigured("test") ? (
+                  <>
+                    <p className="mt-1 text-[14px] leading-relaxed text-muted">
+                      Opens SifaloPay&apos;s staging page. No real money moves. The plan switches on for one day and is
+                      left out of revenue. Visa 4508 7500 1574 1019 or Mastercard 5123 4500 0000 0008, expiry 01/39,
+                      CVV 100.
+                    </p>
+                    <BuyButton
+                      kind={kind}
+                      plan={plan}
+                      period={period}
+                      toolId={kind === "sponsorship" ? q.tool : undefined}
+                      test
+                      variant="outline"
+                      className="mt-4"
+                    >
+                      Pay with a test card
+                    </BuyButton>
+                  </>
+                ) : (
+                  <p className="mt-1 text-[14px] leading-relaxed text-muted">
+                    Not set up on this server. Add SIFALO_TEST_API_USER and SIFALO_TEST_API_KEY from a pay.sifalo.net
+                    account.
+                  </p>
+                )}
+              </div>
+            ) : null}
 
             <p className="mt-6 text-[13px] text-muted">
               Questions about billing? Write to{" "}

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { BuyButton } from "@/components/billing/buy-button";
 import { Button, ButtonLink } from "@/components/ui/button";
 import type { SponsorChoice } from "@/lib/sponsored/choice";
 
@@ -11,8 +12,8 @@ import type { SponsorChoice } from "@/lib/sponsored/choice";
   cannot be sponsored stays in the list, dimmed and disabled, with the reason
   in words, so a developer knows what to fix rather than wondering where it went.
 
-  Buying is not open yet: the button stays Coming soon (D204), and the choice
-  is shown in the line above it so the offer reads as "this tool, this price".
+  The button goes straight to the payment page (D278). The choice is shown in
+  the line above it so the offer reads as "this tool, this price".
 */
 export function SponsorToolPicker({
   choices,
@@ -27,7 +28,7 @@ export function SponsorToolPicker({
   price: string;
   /* slug to "1 November 2026", formatted on the server (rule: pin the timezone). */
   endsFormatted: Record<string, string>;
-  /* slug to tool id, for the Get Sponsored placement link (phase CARD). */
+  /* slug to tool id, for the Get Sponsored placement button (phase CARD). */
   toolIds?: Record<string, string>;
   /* Paid requests are open (isBillingOpen, fails closed). */
   billingOpen?: boolean;
@@ -115,14 +116,10 @@ export function SponsorToolPicker({
 
       <div className="mt-3">
         {billingOpen && chosenId ? (
-          <ButtonLink
-            href={`/settings/billing/request?kind=sponsorship&plan=sponsored&period=monthly&tool=${encodeURIComponent(chosenId)}`}
-            className="w-full"
-            aria-describedby="sponsored-note"
-          >
+          <BuyButton kind="sponsorship" plan="sponsored" period="monthly" toolId={chosenId} describedBy="sponsored-note">
             Get Sponsored placement
             <span className="sr-only"> to sponsor {chosen?.name}</span>
-          </ButtonLink>
+          </BuyButton>
         ) : (
           <Button className="w-full" disabled aria-describedby="sponsored-note">
             {billingOpen ? "Choose a tool you can sponsor" : "Coming soon"}

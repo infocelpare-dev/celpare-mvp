@@ -346,7 +346,7 @@ export type BillingAlertInput = BillingEmailInput & {
   event: BillingAlertEvent;
   billingName: string;
   billingEmail: string;
-  country: string;
+  country: string | null;
   requestId: string;
   paymentId?: string;
   paid?: string;
@@ -373,7 +373,7 @@ export function billingAlertEmail(a: BillingAlertInput): BuiltEmail {
       ...(a.paymentId ? [{ label: "SifaloPay payment", value: a.paymentId }] : []),
       { label: "Name", value: a.billingName },
       { label: "Billing email", value: a.billingEmail },
-      { label: "Country", value: a.country },
+      ...(a.country ? [{ label: "Country", value: a.country }] : []),
     ],
     action: { label: "Open the request", href: siteUrl(`/admin/billing/${a.requestId}`) },
   });

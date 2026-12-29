@@ -10,6 +10,7 @@ import {
   parsePayment,
   verifyPayment,
   verifyWebhook,
+  webhookMode,
 } from "../sifalopay";
 
 const ID = "19a8aa5c-3ad4-47dc-bf1e-56d603237f87";
@@ -37,6 +38,28 @@ describe("verifyWebhook", () => {
   it("refuses a replay older than five minutes, or a new timestamp on an old signature", () => {
     assert.equal(verifyWebhook({ ...ok, now: NOW + 301 }), false);
     assert.equal(verifyWebhook({ ...ok, timestamp: String(NOW + 400), now: NOW + 400 }), false);
+  });
+});
+
+describe("webhookMode", () => {
+  it("says which system signed, and never takes a missing secret for a match", () => {
+    const before = { ...process.env };
+    const signers = { live: "aaa", test: "bbb" };
+    try {
+      delete process.env.SIFALO_WEBHOOK_SECRET;
+      process.env.WEBHOOK_SECRET = signers.live;
+      process.env.SIFALO_TEST_WEBHOOK_SECRET = signers.test;
+      const raw = '{"sid":"A"}';
+      const from = (secret: string) => webhookMode({ raw, timestamp: String(NOW), signature: sign(raw, String(NOW), secret), now: NOW });
+      assert.equal(from(signers.live), "live");
+      assert.equal(from(signers.test), "test");
+      assert.equal(from("other"), null);
+      delete process.env.SIFALO_TEST_WEBHOOK_SECRET;
+      assert.equal(from(signers.test), null);
+      assert.equal(from(""), null);
+    } finally {
+      process.env = before;
+    }
   });
 });
 
@@ -100,32 +123,35 @@ describe("calls", () => {
     sent = [];
     process.env.SIFALO_API_USER = "u";
     process.env.SIFALO_API_KEY = "k";
-    delete process.env.SIFALO_ENV;
+    process.env.SIFALO_TEST_API_USER = "tu";
+    process.env.SIFALO_TEST_API_KEY = "tk";
   });
   afterEach(() => {
     mock.restoreAll();
     process.env = { ...env };
   });
 
-  it("opens the live page by default and staging only when told", async () => {
+  it("keeps live and test apart: hosts and keys never mix", async () => {
     reply({ key: "a+b=", token: "t" });
     const input = { requestId: ID, amountCents: 799, origin: "https://celpare.com" };
-    assert.equal(await createCheckout(input), "https://pay.sifalo.com/checkout/?key=a%2Bb%3D&token=t");
+    assert.equal(await createCheckout(input, "live"), "https://pay.sifalo.com/checkout/?key=a%2Bb%3D&token=t");
     assert.equal(sent[0]!.url, "https://api.sifalopay.com/gateway/");
     assert.equal((sent[0]!.init.headers as Record<string, string>).Authorization, `Basic ${btoa("u:k")}`);
-    process.env.SIFALO_ENV = "staging";
-    assert.match(await createCheckout(input), /^https:\/\/pay\.sifalo\.net\//);
+    assert.match(await createCheckout(input, "test"), /^https:\/\/pay\.sifalo\.net\//);
     assert.equal(sent[1]!.url, "https://spay-api.sifalo.net/gateway/");
+    assert.equal((sent[1]!.init.headers as Record<string, string>).Authorization, `Basic ${btoa("tu:tk")}`);
+    delete process.env.SIFALO_TEST_API_KEY;
+    await assert.rejects(createCheckout(input, "test"), /not set/);
   });
 
   it("throws on a wrong key, an error page or no session, never reading them as unpaid", async () => {
     reply({ response: "invalid api key", status: "failed", code: 0 }, 401);
-    await assert.rejects(verifyPayment({ orderId: ID }), /invalid api key/);
+    await assert.rejects(verifyPayment({ orderId: ID }, "live"), /invalid api key/);
     mock.restoreAll();
     reply("<html>down</html>", 502);
-    await assert.rejects(verifyPayment({ sid: "ABC" }));
+    await assert.rejects(verifyPayment({ sid: "ABC" }, "live"));
     mock.restoreAll();
     reply({ code: "404", response: "missing" });
-    await assert.rejects(createCheckout({ requestId: ID, amountCents: 799, origin: "https://celpare.com" }));
+    await assert.rejects(createCheckout({ requestId: ID, amountCents: 799, origin: "https://celpare.com" }, "live"));
   });
 });

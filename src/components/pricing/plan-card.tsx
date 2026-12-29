@@ -2,6 +2,7 @@ import { Check, type LucideIcon } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SignInButton } from "@/components/auth/sign-in-prompt";
+import { BuyButton } from "@/components/billing/buy-button";
 import type { PlanAction } from "@/lib/pricing/action";
 import {
   formatUsd,
@@ -21,20 +22,21 @@ import {
   included.
 */
 export type { PlanAction };
+export type Purchase = { kind: string; plan: string; period: string };
 
 export function PlanCard({
   plan,
   icon: Icon,
   billing,
   action,
-  requestHref,
+  buy,
 }: {
   plan: PricingPlan;
   icon: LucideIcon;
   billing: Billing;
   action: PlanAction;
-  /* Where "Get <plan>" goes (the card checkout), when action is "request". */
-  requestHref?: string;
+  /* What "Get <plan>" buys, when action is "request". */
+  buy?: Purchase;
 }) {
   const paid = plan.monthlyCents > 0;
   const yearly = billing === "yearly";
@@ -102,7 +104,7 @@ export function PlanCard({
       </p>
 
       <div className="mt-6">
-        <PlanButton action={action} name={plan.name} requestHref={requestHref} />
+        <PlanButton action={action} name={plan.name} buy={buy} />
       </div>
 
       <hr className="my-6 border-border" />
@@ -134,19 +136,19 @@ export function PlanCard({
 function PlanButton({
   action,
   name,
-  requestHref,
+  buy,
 }: {
   action: PlanAction;
   name: string;
-  requestHref?: string;
+  buy?: Purchase;
 }) {
   const full = "w-full";
   switch (action) {
     case "request":
-      return requestHref ? (
-        <ButtonLink href={requestHref} className={full} aria-describedby="payments-note">
+      return buy ? (
+        <BuyButton {...buy} describedBy="payments-note">
           Get {name}
-        </ButtonLink>
+        </BuyButton>
       ) : null;
     case "current":
       return (

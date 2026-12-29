@@ -8,6 +8,8 @@
   estimated or invented (D13).
 */
 
+import { planLabel, type BillingKind } from "@/lib/billing/catalog";
+
 export type NotificationKind =
   | "like"
   | "comment"
@@ -17,7 +19,8 @@ export type NotificationKind =
   | "friend"
   | "mention"
   | "post_milestone"
-  | "post_lifecycle";
+  | "post_lifecycle"
+  | "billing_renewal";
 
 export type NotificationActor = {
   id: string;
@@ -38,7 +41,8 @@ export type NotificationRow = {
   post_kind: string | null;
   comment_id: string | null;
   comment_excerpt: string | null;
-  data: { views?: number; stage?: string; day?: string } | null;
+  /* kind, plan, tool and ends_on (YYYY-MM-DD): a plan about to end (D278). */
+  data: { views?: number; stage?: string; day?: string; kind?: string; plan?: string; tool?: string | null; ends_on?: string } | null;
 };
 
 /* The preference keys, in the order Settings shows them. */
@@ -89,6 +93,16 @@ const LIFECYCLE_SENTENCE: Record<string, string> = {
   viral: "Your post is reaching far more people than usual.",
 };
 
+function renewalSentence(d: NotificationRow["data"]): string {
+  const what =
+    d?.kind === "sponsorship"
+      ? `Your sponsorship${d.tool ? ` of ${d.tool}` : ""}`
+      : `Your ${d?.kind && d.plan ? planLabel(d.kind as BillingKind, d.plan) : "paid"} plan`;
+  const day = d?.ends_on && /^\d{4}-\d{2}-\d{2}$/.test(d.ends_on) ? new Date(`${d.ends_on}T00:00:00Z`) : null;
+  const when = day ? ` on ${day.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })}` : " soon";
+  return `${what} ends${when}. Renew it to keep it`;
+}
+
 export function describeNotification(n: NotificationRow): string {
   const post = n.post_kind === "video" ? "video" : "post";
   switch (n.kind) {
@@ -110,6 +124,8 @@ export function describeNotification(n: NotificationRow): string {
       return `Your ${post} passed ${(n.data?.views ?? 0).toLocaleString("en-GB")} views`;
     case "post_lifecycle":
       return LIFECYCLE_SENTENCE[n.data?.stage ?? ""] ?? "There is news about your post";
+    case "billing_renewal":
+      return renewalSentence(n.data);
   }
 }
 
@@ -121,6 +137,8 @@ export function notificationHref(n: NotificationRow): string {
     case "post_milestone":
     case "post_lifecycle":
       return n.post_id ? `/community/${n.post_id}/insights` : "/notifications";
+    case "billing_renewal":
+      return "/settings/billing";
     default:
       return n.post_id ? `/community/${n.post_id}` : "/notifications";
   }

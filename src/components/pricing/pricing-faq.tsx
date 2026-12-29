@@ -20,11 +20,11 @@ const yearlyLine = (id: string) => {
 const COMMON = [
   {
     q: "How do I pay?",
-    a: "Choose Get on the plan you want, for example Get Pro, add your details for the receipt, and pay with your debit or credit card on the SifaloPay page. The page also offers mobile money: EVC, ZAAD, SAHAL, eDahab and Premier Wallet. Your plan switches on by itself once the payment is confirmed.",
+    a: "Choose Get on the plan you want, for example Get Pro, and pay with your debit or credit card on the SifaloPay page. The page also offers mobile money: EVC, ZAAD, SAHAL, eDahab and Premier Wallet. Your plan switches on by itself once the payment is confirmed.",
   },
   {
     q: "Will I be charged again?",
-    a: "No. Each payment covers one month or one year and nothing renews by itself. Celpare never sees or keeps your card number. Pay for the next period before the end date to keep your plan.",
+    a: "No. Each payment covers one month or one year and nothing renews by itself. Celpare never sees or keeps your card number. We remind you a week before it ends, and Renew on your billing page adds the next period.",
   },
   {
     q: "Can I get a refund?",

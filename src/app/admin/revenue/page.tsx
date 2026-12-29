@@ -41,13 +41,15 @@ export default async function AdminRevenuePage() {
       .from("billing_requests")
       .select("user_id, kind, plan, period, amount_cents, currency, activated_at, subscription_id, subscriptions(status, current_period_end)")
       .eq("status", "paid")
+      .eq("is_test", false)
       .not("activated_at", "is", null)
       .limit(5000)
       .returns<PaidRequest[]>(),
     session.db
       .from("invoices")
-      .select("amount_cents, currency, paid_at, billing_requests(kind, plan, period)")
+      .select("amount_cents, currency, paid_at, billing_requests!inner(kind, plan, period, is_test)")
       .eq("status", "paid")
+      .eq("billing_requests.is_test", false)
       .not("paid_at", "is", null)
       .order("paid_at", { ascending: false })
       .limit(5000)
@@ -55,6 +57,7 @@ export default async function AdminRevenuePage() {
     session.db
       .from("billing_requests")
       .select("status, created_at, provider")
+      .eq("is_test", false)
       .gte("created_at", new Date(now.getTime() - 90 * 86_400_000).toISOString())
       .limit(5000)
       .returns<{ status: string; created_at: string; provider: string | null }[]>(),

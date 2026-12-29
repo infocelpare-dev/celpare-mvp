@@ -18,7 +18,8 @@ type Row = {
   currency: string;
   billing_name: string;
   billing_email: string;
-  country: string;
+  country: string | null;
+  is_test: boolean;
 };
 
 export async function requestSummary(requestId: string) {
@@ -26,14 +27,14 @@ export async function requestSummary(requestId: string) {
   const [{ data: r }, { data: inv }] = await Promise.all([
     db
       .from("billing_requests")
-      .select("user_id, kind, plan, period, amount_cents, currency, billing_name, billing_email, country")
+      .select("user_id, kind, plan, period, amount_cents, currency, billing_name, billing_email, country, is_test")
       .eq("id", requestId)
       .maybeSingle<Row>(),
     db.from("invoices").select("number").eq("request_id", requestId).maybeSingle<{ number: string }>(),
   ]);
   if (!r) return null;
   const email: BillingEmailInput = {
-    plan: planLabel(r.kind, r.plan),
+    plan: `${r.is_test ? "TEST " : ""}${planLabel(r.kind, r.plan)}`,
     period: periodLabel(r.period),
     amount: formatMoney(r.amount_cents, r.currency),
     invoiceNumber: inv?.number,

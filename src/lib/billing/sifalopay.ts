@@ -8,9 +8,11 @@ import { createHmac, timingSafeEqual } from "node:crypto";
     SIFALO_API_KEY         the API key; the pair is HTTP Basic auth
     SIFALO_WEBHOOK_SECRET  signing secret from Business, Webhooks
                            (WEBHOOK_SECRET is read too, the name first used)
-    SIFALO_ENV             "staging" for the .net hosts; anything else is live
 
-  Live keys work only on the live hosts and staging keys only on staging.
+  The same three with SIFALO_TEST_ in front are for test payments (D278): a
+  separate account on SifaloPay's staging system, pay.sifalo.net, where only
+  test cards work. Live keys work only on the live hosts and staging keys only
+  on staging, and the database settles a test request only from a test answer.
 
   Source: developer.sifalopay.com, read 2026-12-29. POST /gateway/ with
   gateway "checkout" returns a key and token for the hosted page; the customer
@@ -18,21 +20,22 @@ import { createHmac, timingSafeEqual } from "node:crypto";
   login says what really happened. Paid means status "success" AND code 601.
 */
 
+export type PayMode = "live" | "test";
+
 const HOSTS = {
   live: { api: "https://api.sifalopay.com/gateway/", checkout: "https://pay.sifalo.com/checkout/" },
-  staging: { api: "https://spay-api.sifalo.net/gateway/", checkout: "https://pay.sifalo.net/checkout/" },
+  test: { api: "https://spay-api.sifalo.net/gateway/", checkout: "https://pay.sifalo.net/checkout/" },
 } as const;
 
-function hosts() {
-  return process.env.SIFALO_ENV === "staging" ? HOSTS.staging : HOSTS.live;
+function keys(mode: PayMode): { user?: string; key?: string } {
+  return mode === "test"
+    ? { user: process.env.SIFALO_TEST_API_USER?.trim(), key: process.env.SIFALO_TEST_API_KEY?.trim() }
+    : { user: process.env.SIFALO_API_USER?.trim(), key: process.env.SIFALO_API_KEY?.trim() };
 }
 
-export function sifaloConfigured(): boolean {
-  return Boolean(process.env.SIFALO_API_USER && process.env.SIFALO_API_KEY);
-}
-
-export function webhookSecret(): string | undefined {
-  return process.env.SIFALO_WEBHOOK_SECRET || process.env.WEBHOOK_SECRET || undefined;
+export function sifaloConfigured(mode: PayMode = "live"): boolean {
+  const k = keys(mode);
+  return Boolean(k.user && k.key);
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -63,6 +66,14 @@ export function verifyWebhook(input: {
   return timingSafeEqual(expected, Buffer.from(given[1]!, "hex"));
 }
 
+/* Which system signed a webhook, or null when neither did. Both portals can
+   save the same address, because each signs with its own secret. */
+export function webhookMode(input: Omit<Parameters<typeof verifyWebhook>[0], "secret">): PayMode | null {
+  if (verifyWebhook({ ...input, secret: process.env.SIFALO_WEBHOOK_SECRET || process.env.WEBHOOK_SECRET })) return "live";
+  if (verifyWebhook({ ...input, secret: process.env.SIFALO_TEST_WEBHOOK_SECRET })) return "test";
+  return null;
+}
+
 /* ------------------------------------------------------------------ API */
 
 /* The part of a verify answer we use. The payer's account number is dropped
@@ -79,11 +90,10 @@ export type SifaloPayment = {
   code: number;
 };
 
-async function call(path: string, body: Record<string, string>): Promise<Record<string, unknown>> {
-  const user = process.env.SIFALO_API_USER?.trim();
-  const key = process.env.SIFALO_API_KEY?.trim();
+async function call(mode: PayMode, path: string, body: Record<string, string>): Promise<Record<string, unknown>> {
+  const { user, key } = keys(mode);
   if (!user || !key) throw new Error("SifaloPay keys are not set");
-  const res = await fetch(`${hosts().api}${path}`, {
+  const res = await fetch(`${HOSTS[mode].api}${path}`, {
     method: "POST",
     headers: {
       Authorization: `Basic ${Buffer.from(`${user}:${key}`, "utf8").toString("base64")}`,
@@ -130,12 +140,12 @@ export function checkoutBody(input: { requestId: string; amountCents: number; or
 
 /* Opens a hosted checkout and returns its address. The address expires, so it
    is never stored: Continue to payment opens a fresh one. */
-export async function createCheckout(input: Parameters<typeof checkoutBody>[0]): Promise<string> {
-  const r = await call("", checkoutBody(input));
+export async function createCheckout(input: Parameters<typeof checkoutBody>[0], mode: PayMode): Promise<string> {
+  const r = await call(mode, "", checkoutBody(input));
   if (typeof r.key !== "string" || typeof r.token !== "string" || !r.key || !r.token) {
     throw new Error(`SifaloPay opened no checkout: ${String(r.response ?? r.code ?? "no key").slice(0, 160)}`);
   }
-  const url = new URL(hosts().checkout);
+  const url = new URL(HOSTS[mode].checkout);
   url.searchParams.set("key", r.key);
   url.searchParams.set("token", r.token);
   return url.toString();
@@ -162,19 +172,19 @@ export function parsePayment(r: Record<string, unknown>): SifaloPayment | null {
 
 /* What SifaloPay says about a payment. Null when it knows of none, which is
    the answer for a checkout nobody has paid. Throws when it cannot say. */
-export async function verifyPayment(by: { sid: string } | { orderId: string }): Promise<SifaloPayment | null> {
+export async function verifyPayment(by: { sid: string } | { orderId: string }, mode: PayMode): Promise<SifaloPayment | null> {
   if ("sid" in by) {
     if (!isSid(by.sid)) throw new Error("bad sid");
-    return parsePayment(await call("v2/verify.php", { sid: by.sid }));
+    return parsePayment(await call(mode, "v2/verify.php", { sid: by.sid }));
   }
   if (!isRequestId(by.orderId)) throw new Error("bad order id");
-  return parsePayment(await call("v2/verify.php", { order_id: by.orderId }));
+  return parsePayment(await call(mode, "v2/verify.php", { order_id: by.orderId }));
 }
 
 /* We only ever send people to a SifaloPay page. */
 export function isSifaloCheckoutUrl(url: unknown): url is string {
   if (typeof url !== "string" || url.length > 1000) return false;
-  return url.startsWith(`${HOSTS.live.checkout}?`) || url.startsWith(`${HOSTS.staging.checkout}?`);
+  return url.startsWith(`${HOSTS.live.checkout}?`) || url.startsWith(`${HOSTS.test.checkout}?`);
 }
 
 /* "Card", "eDahab": the method as people know it. */

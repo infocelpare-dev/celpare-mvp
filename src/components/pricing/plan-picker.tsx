@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   BadgeCheck,
   Code,
@@ -76,8 +77,11 @@ export function PlanPicker({
   const actionFor = (p: PricingPlan, index: number) =>
     resolvePlanAction({ plan: p, index, plans, signedIn, currentId, billingOpen });
 
-  const requestHref = (p: PricingPlan) =>
-    `/settings/billing/request?kind=${audience === "developers" ? "developer" : "individual"}&plan=${encodeURIComponent(p.id)}&period=${billing}`;
+  const purchase = (p: PricingPlan) => ({
+    kind: audience === "developers" ? "developer" : "individual",
+    plan: p.id,
+    period: billing,
+  });
 
   return (
     <>
@@ -113,7 +117,7 @@ export function PlanPicker({
             icon={PLAN_ICONS[audience][i]}
             billing={billing}
             action={actionFor(p, i)}
-            requestHref={requestHref(p)}
+            buy={purchase(p)}
           />
         ))}
       </div>
@@ -126,9 +130,18 @@ export function PlanPicker({
         className="mx-auto mt-6 flex max-w-[1040px] items-center justify-center gap-2 text-center text-[13px] text-muted"
       >
         <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
-        {billingOpen
-          ? "Pay by debit or credit card through SifaloPay. Prices in USD. Nothing renews automatically."
-          : "Paid plans open soon. Prices in USD."}
+        {billingOpen ? (
+          <span>
+            Pay by debit or credit card through SifaloPay. Prices in USD. Nothing renews automatically. Full refund
+            within 24 hours. By paying you agree to the{" "}
+            <Link href="/legal/paid-plans" className="underline underline-offset-2">
+              Paid Plans Terms
+            </Link>
+            .
+          </span>
+        ) : (
+          "Paid plans open soon. Prices in USD."
+        )}
       </p>
     </>
   );
