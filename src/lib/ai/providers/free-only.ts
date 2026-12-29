@@ -9,6 +9,16 @@
   (see RETRY_TEXT in openai-compatible.ts), so a refusal fails at once.
 */
 
+/*
+  What answers when the configured model is down. Free endpoints are switched
+  off without notice: NVIDIA's free Nemotron 3 Ultra started returning 404
+  "Function not found" in December 2026 and Ask Celpare stayed broken until
+  somebody noticed. OpenRouter tries these in order in the same request.
+  Only models that accept reasoning turned off belong here (GLM 5.3 does not).
+*/
+export const DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl:free";
+export const FREE_BACKUPS = [DEFAULT_MODEL, "google/gemma-4-31b-it:free"] as const;
+
 /* OpenRouter marks free variants with a ":free" suffix; openrouter/free is its free router. */
 export function isFreeModel(slug: string | null | undefined): boolean {
   if (!slug) return false;
