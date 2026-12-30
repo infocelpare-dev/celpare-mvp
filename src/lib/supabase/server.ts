@@ -116,3 +116,18 @@ export function createAnonClient() {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
+
+/*
+  The same client, for pages that are stored and later drawn again
+  (lib/catalogue/refresh-public.ts). Next keeps the answers a stored page read
+  as well as the page, so without no-store a redrawn page would show the same
+  old text. Only for force-static pages: elsewhere no-store would make a
+  prebuilt page render on every visit.
+*/
+export function createFreshAnonClient() {
+  assertConfigured();
+  return createPlainClient(url()!, key()!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) },
+  });
+}

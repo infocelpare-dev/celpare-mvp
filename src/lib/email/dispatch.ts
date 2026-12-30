@@ -181,7 +181,7 @@ export async function noteLogin(input: {
 
 /* ----------------------------------------------------------- submissions */
 
-async function listing(kind: "tool" | "model", id: string) {
+export async function listing(kind: "tool" | "model", id: string) {
   if (!hasServiceRole()) return null;
   const { data } = await createAdminClient()
     .from(kind === "tool" ? "tools" : "models")

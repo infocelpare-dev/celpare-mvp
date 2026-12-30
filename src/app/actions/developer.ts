@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { emailToolSubmitted } from "@/lib/email/dispatch";
+import { refreshPublicPage } from "@/lib/catalogue/refresh-public";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { isEnabled } from "@/lib/platform/settings";
 import {
@@ -812,6 +813,8 @@ export async function updateTool(
      what just happened to somebody's live listing. */
   const requeued = ended === "pending";
   const live = ended === "approved";
+  /* Signed out visitors read a stored copy, which revalidatePath cannot reach. */
+  if (live || requeued) after(() => refreshPublicPage("tool", d.slug));
   redirect(
     `/developer/tools?saved=${encodeURIComponent(d.name)}${requeued ? "&sent=1" : live ? "&live=1" : ""}`,
   );
@@ -1297,7 +1300,10 @@ export async function launchToolFeature(
     revalidatePath("/community");
   }
   revalidatePath("/developer/tools");
-  if (slug) revalidatePath(`/tools/${slug}`);
+  if (slug) {
+    revalidatePath(`/tools/${slug}`);
+    after(() => refreshPublicPage("tool", slug));
+  }
 
   return {
     status: "success",
@@ -1326,6 +1332,9 @@ export async function deleteToolUpdate(
     return { status: "error", message: "Could not remove that." };
   }
 
-  if (slug) revalidatePath(`/tools/${slug}`);
+  if (slug) {
+    revalidatePath(`/tools/${slug}`);
+    after(() => refreshPublicPage("tool", slug));
+  }
   return { status: "success", message: "Removed." };
 }

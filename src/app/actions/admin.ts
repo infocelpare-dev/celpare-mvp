@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
-import { emailDeveloperVerified, emailToolDecision } from "@/lib/email/dispatch";
+import { refreshPublicPage } from "@/lib/catalogue/refresh-public";
+import { emailDeveloperVerified, emailToolDecision, listing } from "@/lib/email/dispatch";
 import { adminActionSession } from "@/lib/admin/guard";
 import type { Capability } from "@/lib/admin/capabilities";
 import type { AdminState } from "@/lib/admin/action-state";
@@ -387,6 +388,11 @@ const reviewSchema = z.object({
   reason: optionalReason,
 });
 
+async function redraw(kind: "tool" | "model", id: string) {
+  const row = await listing(kind, id);
+  if (row) await refreshPublicPage(kind, row.slug);
+}
+
 export async function reviewSubmission(
   _prev: AdminState,
   formData: FormData,
@@ -431,6 +437,8 @@ export async function reviewSubmission(
   if (result.status === "success") {
     const why = parsed.data.reason ?? null;
     after(() => emailToolDecision(kind, id, decision, why));
+    /* Published, or taken down, for signed out visitors too, not at the next deploy. */
+    after(() => redraw(kind, id));
   }
   return result;
 }
@@ -627,7 +635,7 @@ export async function decideToolRename(
   }
 
   const old = parsed.data.slug;
-  return run(
+  const result = await run(
     "submissions.review",
     "admin_decide_tool_rename",
     {
@@ -638,12 +646,16 @@ export async function decideToolRename(
     [
       "/admin/verifications",
       "/admin/tools",
-      ...(old && parsed.data.decision === "approve" ? [`/tools/${old}`, `/anon/tools/${old}`] : []),
+      ...(old && parsed.data.decision === "approve" ? [`/tools/${old}`] : []),
     ],
     parsed.data.decision === "approve"
       ? "Tool renamed. Its address follows the new name and the old one redirects."
       : "Rename declined.",
   );
+  if (old && parsed.data.decision === "approve" && result.status === "success") {
+    after(() => refreshPublicPage("tool", old));
+  }
+  return result;
 }
 
 /* ----------------------------------------------------------- sponsorship */

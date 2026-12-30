@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createAnonClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { createAnonClient, createFreshAnonClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { categoriesOf } from "@/lib/search/rows";
 import type {
   Attribute,
@@ -297,7 +297,7 @@ export async function loadComparison(refs: CompareRef[]): Promise<Comparison> {
   };
   if (refs.length === 0 || !isSupabaseConfigured()) return empty;
 
-  const db = createAnonClient();
+  const db = createFreshAnonClient();
   const toolSlugs = refs.filter((r) => r.type === "tool").map((r) => r.slug);
   const modelSlugs = refs.filter((r) => r.type === "model").map((r) => r.slug);
 
@@ -442,7 +442,7 @@ const PERF_COLUMNS =
 
 export async function loadPerformance(
   modelIds: string[],
-  db: SupabaseClient = createAnonClient(),
+  db: SupabaseClient = createFreshAnonClient(),
 ): Promise<{ rows: PerformanceRow[]; ok: boolean }> {
   if (modelIds.length === 0 || !isSupabaseConfigured()) return { rows: [], ok: true };
   return read(
