@@ -302,6 +302,24 @@ async function verifyUploads(
   return null;
 }
 
+/* The pictures and videos already on a tool THIS person owns. Empty for anybody
+   else's, so naming another tool's id gets no file past the check. */
+async function savedMedia(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  toolId: string,
+  userId: string,
+): Promise<Set<string>> {
+  const { data, error } = await supabase
+    .from("tools")
+    .select("logo_url, tool_media(url)")
+    .eq("id", toolId)
+    .eq("developer_id", userId)
+    .maybeSingle();
+  if (error) console.error("[developer] saved media read failed", error.code, error.message);
+  const row = data as { logo_url: string | null; tool_media: { url: string | null }[] | null } | null;
+  return new Set([row?.logo_url, ...(row?.tool_media ?? []).map((m) => m.url)].filter((u): u is string => Boolean(u)));
+}
+
 export async function submitTool(
   _prev: DeveloperState,
   formData: FormData,
@@ -732,12 +750,16 @@ export async function updateTool(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return fail("Sign in first.");
 
+  /* Only what is new. A file already saved on this tool was checked when it was
+     added, and after a tool changes owner it sits in the previous owner's
+     folder, so checking it again refused every edit (founder, 2026-12-30). */
+  const saved = await savedMedia(supabase, toolId, user.id);
   const bad = await verifyUploads(
     [
       ...(d.logoUrl ? [{ url: d.logoUrl, field: "logoUrl" }] : []),
       ...shots.map((url) => ({ url, field: "screenshotUrl" })),
       ...videos.map((url) => ({ url, field: "videoUrl" })),
-    ],
+    ].filter((m) => !saved.has(m.url)),
     user.id,
   );
   if (bad) {

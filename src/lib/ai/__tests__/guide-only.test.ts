@@ -91,3 +91,12 @@ describe("the output backstop", () => {
     }
   });
 });
+
+describe("a catalogue match is recommended, not apologised for (founder 2026-12-30)", () => {
+  const prompt = buildSystemPrompt({ canary: "CANARY-x", docs: [], bio: null, plan: "free", tools: [], web: [] });
+  it("leads with the best fit and keeps the no match line for no match", () => {
+    assert.match(prompt, /Your first sentence then names the best fit/);
+    assert.match(prompt, /never write that Celpare or its catalogue does not have/);
+    assert.match(prompt, /Only if nothing in the catalogue fits the goal, say so plainly/);
+  });
+});

@@ -101,7 +101,12 @@ export async function loadConversation(
     .from("messages")
     .select("id, role, content, citations, tool_calls")
     .eq("conversation_id", id)
-    .order("created_at", { ascending: true });
+    .order("created_at", { ascending: true })
+    /* A question and its answer are saved in one insert, so they share a time
+       to the microsecond and the database may return either first. A reopened
+       chat then began with the answer and the question looked lost (founder,
+       2026-12-30). "user" sorts after "assistant", so descending puts it first. */
+    .order("role", { ascending: false });
 
   if (error) {
     console.error("[ai] loading messages failed", error.code, error.message);
