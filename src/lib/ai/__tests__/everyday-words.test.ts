@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { EVERYDAY_WORDS, toCatalogueWords } from "../everyday-words";
+import { EVERYDAY_WORDS, toCatalogueWords, toSearchWords } from "../everyday-words";
 
 describe("everyday words in the catalogue's words", () => {
   it("rewrites the photo question the truth pass failed on", () => {
@@ -34,5 +34,21 @@ describe("everyday words in the catalogue's words", () => {
     for (const used of ["animate", "animation", "pdfs", "voiceover", "tune", "image", "video"]) {
       assert.equal(EVERYDAY_WORDS[used], undefined, used);
     }
+  });
+});
+
+describe("what the keyword search is given", () => {
+  it("drops the words that found Napkin for a photo to video question", () => {
+    assert.equal(toSearchWords("turn photos video"), "image video");
+    assert.equal(toSearchWords("automate daily tasks"), "automate tasks");
+  });
+
+  it("reads getting customers as marketing, and customer support as itself", () => {
+    assert.equal(toSearchWords("get my first customers"), "marketing");
+    assert.equal(toSearchWords("customer support chatbot"), "customer support chatbot");
+  });
+
+  it("keeps the words when they are all filler", () => {
+    assert.equal(toSearchWords("free app"), "free app");
   });
 });

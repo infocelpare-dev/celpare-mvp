@@ -6,6 +6,7 @@ import { getRecommendations } from "@/lib/recommend/server/engine";
 import { recordRecommendationEvents } from "@/lib/recommend/server/events";
 import { TOOL_SEARCH_LIMIT } from "./config";
 import { toCatalogueWords } from "./everyday-words";
+import { slugsInQuestion } from "./named-in-question";
 import { searchTools } from "./tool-search";
 import { getSponsoredCampaigns } from "@/lib/sponsored/server";
 import type { SponsoredCandidate } from "@/lib/sponsored/rank";
@@ -84,11 +85,34 @@ export async function projection(slugs: string[]): Promise<ToolCitation[]> {
   return slugs.map((s) => bySlug.get(s)).filter((t): t is ToolCitation => Boolean(t));
 }
 
+/*
+  A tool the question names or links to comes first, whatever the search made
+  of the rest of the sentence (founder, 2026-12-30).
+*/
 export async function askCandidates(
   question: string,
   topic: string,
   viewerId: string | null,
   lightweight = false,
+): Promise<AskCandidates> {
+  const [named, found] = await Promise.all([
+    projection(slugsInQuestion(question)).catch(() => [] as ToolCitation[]),
+    retrieve(question, topic, viewerId, lightweight),
+  ]);
+  if (named.length === 0) return found;
+  const slugs = new Set(named.map((t) => t.slug));
+  return {
+    ...found,
+    citations: [...named, ...found.citations.filter((t) => !slugs.has(t.slug))].slice(0, Math.max(TOOL_SEARCH_LIMIT, named.length)),
+    coveredSlugs: [...new Set([...slugs, ...found.coveredSlugs])],
+  };
+}
+
+async function retrieve(
+  question: string,
+  topic: string,
+  viewerId: string | null,
+  lightweight: boolean,
 ): Promise<AskCandidates> {
   const keywordOnly = async (): Promise<AskCandidates> => {
     const citations = await searchTools(topic);

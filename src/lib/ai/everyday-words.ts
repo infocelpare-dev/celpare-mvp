@@ -42,6 +42,10 @@ export const EVERYDAY_WORDS: Readonly<Record<string, string>> = {
   contract: "document",
   contracts: "document",
   jingle: "music",
+  cv: "resume",
+  cvs: "resume",
+  exam: "study",
+  exams: "study",
   /* Checked against the live catalogue on 2026-11-10 and left out because the
      catalogue already uses them: animate, animated, animation, pdfs, voiceover,
      and tune ("fine tune", a different meaning). */
@@ -50,4 +54,27 @@ export const EVERYDAY_WORDS: Readonly<Record<string, string>> = {
 /* Rewrites whole words only, case insensitive, so "photographer" is untouched. */
 export function toCatalogueWords(text: string): string {
   return text.replace(/[\p{L}\p{N}]+/gu, (word) => EVERYDAY_WORDS[word.toLowerCase()] ?? word);
+}
+
+/*
+  Words that say how a question is put, not what it is about.
+
+  search_tools needs half of a question's words to hit a tool, so each of these
+  either hides the right tool or finds a wrong one. "Turn my photos into a
+  video" found Napkin and Klap, because their taglines start with "Turns", and
+  the six of them pushed out every image to video tool (founder, 2026-12-30).
+*/
+const HOW_WORDS = new Set(
+  "turn turns turning convert help helps take takes taking better easily quickly first start starting tool tools daily everyday pass free cheap cheapest vs versus one ones app apps give gives want wants which who my me our your his her their out own new now just really".split(" "),
+);
+
+/* "Get my first customers" is a marketing question. "Customer support" is not. */
+const WIN_CUSTOMERS = /\b(?:get|find|win|reach|attract|more|first|new)\s+(?:(?:my|our|more|first|new|the|paying)\s+)*(?:customers|clients|users)\b/gi;
+
+/* What the keyword search is given. When nothing but filler is left (a search
+   for "Make"), the words go as they were typed. */
+export function toSearchWords(text: string): string {
+  const said = toCatalogueWords(text.replace(WIN_CUSTOMERS, "marketing"));
+  const kept = [...new Set(said.split(/\s+/).filter((w) => w && !HOW_WORDS.has(w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""))))];
+  return kept.join(" ") || said;
 }

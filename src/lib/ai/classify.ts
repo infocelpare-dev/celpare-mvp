@@ -1,3 +1,4 @@
+import { EVERYDAY_WORDS } from "./everyday-words";
 import { CLASSIFIER_SYSTEM } from "./prompt";
 import { getProvider, models } from "./providers";
 import type { ChatKind, Classification } from "./types";
@@ -153,7 +154,8 @@ export function extractTopic(question: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9\s+.#-]/g, " ")
     .split(/\s+/)
-    .filter((w) => w.length > 2 && !FILLER.has(w));
+    /* Two letters is usually noise, but "cv" is the whole question. */
+    .filter((w) => (w.length > 2 || w in EVERYDAY_WORDS) && !FILLER.has(w));
 
   return words.slice(0, 8).join(" ") || question.slice(0, 80);
 }

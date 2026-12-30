@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 /* The type comes from the data source. `import type` is erased at compile
    time, so no server module is pulled into this client component. */
 import type { ConversationSummary } from "@/lib/ai/conversations";
-import { startNewChat } from "./new-chat";
+import { startNewChat, useSavedChats } from "./new-chat";
 import { deleteChat } from "@/app/actions/conversation";
 
 /*
@@ -93,6 +93,7 @@ export function ChatHistoryPanel({
      New chat or reload. */
   const [confirming, setConfirming] = useState<string | null>(null);
   const [removed, setRemoved] = useState<string[]>([]);
+  const justSaved = useSavedChats(signedIn ? (username ?? "") : null);
   const [failed, setFailed] = useState<string | null>(null);
   const [pending, startDeleting] = useTransition();
   const searchRef = useRef<HTMLInputElement | null>(null);
@@ -179,10 +180,11 @@ export function ChatHistoryPanel({
   */
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return conversations
+    const known = new Set(conversations.map((c) => c.id));
+    return [...justSaved.filter((c) => signedIn && !known.has(c.id)), ...conversations]
       .filter((c) => !removed.includes(c.id))
       .filter((c) => !q || (c.title ?? "").toLowerCase().includes(q));
-  }, [conversations, removed, query]);
+  }, [conversations, justSaved, signedIn, removed, query]);
 
   const groups = groupByDay(visible);
 
@@ -384,7 +386,7 @@ export function ChatHistoryPanel({
             <p className="px-2 py-2 text-[13px] leading-relaxed text-muted">
               Chats are saved to your account. Sign in to keep them.
             </p>
-          ) : conversations.length === 0 ? (
+          ) : conversations.length === 0 && justSaved.length === 0 ? (
             <p className="px-2 py-2 text-[13px] leading-relaxed text-muted">
               Your chats will appear here once you ask something.
             </p>
