@@ -122,6 +122,8 @@ export function toolDecisionEmail(
   decision: Decision,
   reason: string | null,
   livePath: string | null,
+  /* The owner's share page: link, announcements and badge. Tools only. */
+  sharePath: string | null = null,
 ): BuiltEmail | null {
   const n = subjectPart(name);
   const why = reason ? [{ label: "Reviewer's note", value: reason.slice(0, 1000) }] : [];
@@ -129,8 +131,14 @@ export function toolDecisionEmail(
   if (decision === "approve") {
     const body = renderEmail({
       heading: `${name} is live`,
-      paragraphs: [`Your ${kind} was approved and is now published on Celpare.`],
-      ...(livePath ? { action: { label: `View your ${kind}`, href: siteUrl(livePath) } } : {}),
+      paragraphs: [
+        `Your ${kind} was approved and is now published on Celpare.`,
+        ...(sharePath
+          ? ["Tell the people who already use it. Your share page has your link, an announcement ready to post and a \"Listed on Celpare\" badge for your website."]
+          : []),
+      ],
+      ...(sharePath && livePath ? { details: [{ label: "Your page", value: siteUrl(livePath) }] } : {}),
+      ...(sharePath ? { action: { label: `Share your ${kind}`, href: siteUrl(sharePath) } } : livePath ? { action: { label: `View your ${kind}`, href: siteUrl(livePath) } } : {}),
     });
     return { kind: "tool_decision", subject: `Approved: ${n} is live on Celpare`, ...body };
   }

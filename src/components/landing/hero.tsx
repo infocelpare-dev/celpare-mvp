@@ -10,7 +10,7 @@ const delay = (ms: number) => ({ "--reveal-delay": `${ms}ms` }) as React.CSSProp
 
 export function Hero() {
   return (
-    <section className="pb-14 pt-10 text-center sm:pb-20 sm:pt-14">
+    <section className="pb-14 pt-3 text-center sm:pb-20 sm:pt-4">
       <Container>
         <h1 className="reveal-load font-display text-[clamp(3.1rem,8vw,6rem)] font-normal leading-[0.98] tracking-[-0.045em]">
           Right tool.

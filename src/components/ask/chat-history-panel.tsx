@@ -337,7 +337,7 @@ export function ChatHistoryPanel({
             a list of chats until you are actually looking for one. */}
         {searching ? (
           <div className="border-b border-border px-3 py-2">
-            <div className="flex items-center gap-2 rounded-xl border border-border px-2.5 focus-within:border-accent">
+            <div className="flex items-center gap-2 rounded-xl border border-border px-2.5 focus-within:border-foreground">
               <Search className="size-4 shrink-0 text-muted" aria-hidden />
               <input
                 id="chat-history-search"
@@ -349,7 +349,7 @@ export function ChatHistoryPanel({
                 aria-label="Search chats"
                 /* 16px, because iOS zooms the whole page on a smaller field.
                    Same reason as 4AB.16. */
-                className="h-9 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted lg:text-[14px]"
+                className="h-9 min-w-0 flex-1 bg-transparent text-[16px] focus-ring-none placeholder:text-muted lg:text-[14px]"
               />
               {query ? (
                 <button

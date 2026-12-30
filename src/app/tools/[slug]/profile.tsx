@@ -11,12 +11,14 @@ import {
   Link2,
   MessageCircle,
   Play,
+  Share2,
 } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { ButtonLink } from "@/components/ui/button";
 import { AppShell } from "@/components/app/app-shell";
 import { AccountNotices } from "@/components/app/account-notices";
 import { AdminLink } from "@/components/app/admin-link";
+import { CopyLink } from "@/components/ui/copy-link";
 import { ToolActions } from "@/components/tools/tool-actions";
 import { VerificationRequest } from "@/components/tools/verification-request";
 import { arePaidPlansOn } from "@/lib/platform/settings";
@@ -364,6 +366,14 @@ export async function ToolProfilePage({
             />
           ) : null}
 
+          {/* The owner's link, announcement and badge. */}
+          {viewer.isOwner ? (
+            <ButtonLink href={`/developer/tools/${tool.id}/share`} variant="outline" size="sm">
+              <Share2 className="size-4" aria-hidden />
+              Share your tool
+            </ButtonLink>
+          ) : null}
+
           {/* Elite only, an admin accepts it (D201). */}
           {verification ? (
             <VerificationRequest
@@ -392,6 +402,8 @@ export async function ToolProfilePage({
           signedIn={viewer.signedIn}
           shareUrl={shareUrl}
         />
+
+        <CopyLink url={shareUrl} label={`Link to ${tool.name}`} className="mt-3" />
 
         {/* ------------------------------------------------------- what it does */}
 

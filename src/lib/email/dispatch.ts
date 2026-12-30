@@ -209,7 +209,7 @@ export function emailToolDecision(
     const row = await listing(kind, id);
     if (!row?.developer_id) return;
     const livePath = `/${kind === "tool" ? "tools" : "models"}/${row.slug}`;
-    const email = toolDecisionEmail(kind, row.name, decision, reason, livePath);
+    const email = toolDecisionEmail(kind, row.name, decision, reason, livePath, kind === "tool" ? `/developer/tools/${id}/share` : null);
     const to = email ? await addressOf(row.developer_id) : null;
     if (email && to) await sendEmail(to, email);
   });
