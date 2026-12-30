@@ -18,7 +18,7 @@ import { RichText } from "./rich-text";
 import { ResearchActivity, ResearchTrail, type ResearchSummary } from "./research-line";
 import { ModelCards, ToolCards, type ModelCardData, type ToolCitation } from "./tool-cards";
 import { Composer, type Grants, type ModeKey, type Modes } from "./composer";
-import { useNewChatToken } from "./new-chat";
+import { chatSaved, useNewChatToken } from "./new-chat";
 import { rememberAskModes } from "@/app/actions/settings";
 import { openSignInPrompt, SignInButton } from "@/components/auth/sign-in-prompt";
 
@@ -326,6 +326,7 @@ export function AskChat({
                 without changing the chat would be a button that does nothing.
               */
               if (!conversationId) {
+                chatSaved(event.conversationId, question);
                 /*
                   No `router.refresh()` here to put the chat straight into the
                   panel's list, though it was tried: the restore that
@@ -333,7 +334,7 @@ export function AskChat({
                   same tick, so the list never changed, and moving the refresh
                   after the URL lands is the one ordering that is unsafe, since
                   a refresh resolves the current URL against the tree already
-                  rendered. The list catches up on New chat or a reload.
+                  rendered. chatSaved above shows it until the server does.
                 */
                 window.history.replaceState(
                   null,
