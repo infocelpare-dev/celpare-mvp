@@ -113,7 +113,7 @@ export function WelcomeFlow({ finishTo }: { finishTo: string }) {
               maxLength={500}
               onChange={(e) => setQuestion(e.target.value)}
               placeholder="Write your own question"
-              className="min-w-0 flex-1 bg-transparent py-2 text-[16px] outline-none placeholder:text-muted"
+              className="min-w-0 flex-1 bg-transparent py-2 text-[16px] focus-ring-none placeholder:text-muted"
             />
             <Button type="submit" disabled={pending || !question.trim()} aria-label="Ask Celpare" className="size-10 shrink-0 px-0">
               <ArrowUp className="size-4" aria-hidden />

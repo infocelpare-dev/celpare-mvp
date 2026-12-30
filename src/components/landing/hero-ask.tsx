@@ -39,7 +39,7 @@ export function HeroAsk() {
           autoComplete="off"
           onChange={(e) => setValue(e.target.value)}
           placeholder="What do you want AI to do?"
-          className="min-w-0 flex-1 bg-transparent py-2.5 text-[16px] outline-none placeholder:text-muted sm:text-[18px]"
+          className="min-w-0 flex-1 bg-transparent py-2.5 text-[16px] focus-ring-none placeholder:text-muted sm:text-[18px]"
         />
         <Button type="submit" aria-label="Ask Celpare" className="size-12 shrink-0 px-0">
           <ArrowUp className="size-5" aria-hidden />
