@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createAnonClient, createClient, getCurrentUser, isSupabaseConfigured } from "@/lib/supabase/server";
+import { createFreshAnonClient, createClient, getCurrentUser, isSupabaseConfigured } from "@/lib/supabase/server";
 import { ageInDays, STALE_AFTER_DAYS } from "@/lib/compare/present";
 
 /*
@@ -91,7 +91,7 @@ export const getToolProfile = cache(loadToolProfile);
 */
 export async function resolveToolSlugRedirect(oldSlug: string): Promise<string | null> {
   if (!isSupabaseConfigured()) return null;
-  const db = createAnonClient();
+  const db = createFreshAnonClient();
   const { data, error } = await db
     .from("tool_slug_redirects")
     .select("tools(slug)")
@@ -109,7 +109,7 @@ export async function resolveToolSlugRedirect(oldSlug: string): Promise<string |
 async function loadToolProfile(slug: string): Promise<ToolProfile | null> {
   if (!isSupabaseConfigured()) return null;
 
-  const db = createAnonClient();
+  const db = createFreshAnonClient();
   const { data, error } = await db
     .from("tools")
     .select(
@@ -146,7 +146,7 @@ async function loadToolProfile(slug: string): Promise<ToolProfile | null> {
    review that lost its author rather than as a permission problem. */
 export async function getToolReviews(toolId: string, limit = 20): Promise<ToolReview[]> {
   if (!isSupabaseConfigured()) return [];
-  const db = createAnonClient();
+  const db = createFreshAnonClient();
 
   const { data, error } = await db
     .from("tool_reviews")
@@ -194,7 +194,7 @@ export type PriceCheck =
 
 export async function getToolPriceCheck(toolId: string): Promise<PriceCheck> {
   if (!isSupabaseConfigured()) return { state: "error" };
-  const db = createAnonClient();
+  const db = createFreshAnonClient();
   const { data, error } = await db
     .from("tool_plans")
     .select("verified_at, source_url, source_label")
@@ -225,7 +225,7 @@ export async function getRatingBreakdown(toolId: string): Promise<Record<1 | 2 |
   const empty = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } as Record<1 | 2 | 3 | 4 | 5, number>;
   if (!isSupabaseConfigured()) return empty;
 
-  const db = createAnonClient();
+  const db = createFreshAnonClient();
   const { data, error } = await db
     .from("tool_reviews")
     .select("rating")
@@ -361,7 +361,7 @@ export type DeveloperCard = {
 
 export async function getDeveloperCard(developerId: string | null, excludeToolId: string): Promise<DeveloperCard | null> {
   if (!isSupabaseConfigured() || !developerId) return null;
-  const db = createAnonClient();
+  const db = createFreshAnonClient();
 
   const [{ data: profile }, { data: dev }, { data: others }] = await Promise.all([
     db.from("profiles").select("id, username, full_name, avatar_url").eq("id", developerId).maybeSingle(),
