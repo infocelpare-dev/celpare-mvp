@@ -3,7 +3,7 @@ import { VerifiedTick } from "@/components/ui/verified-tick";
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Share2 } from "lucide-react";
 import { Badge, Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { sendForReview, type DeveloperState } from "@/app/actions/developer";
@@ -173,6 +173,18 @@ export function SubmissionList({
                     >
                       <Plus className="size-4 shrink-0" aria-hidden />
                       Launch a new feature
+                    </Link>
+                  ) : null}
+
+                  {/* Link, announcement and badge. While it is in review the page
+                      says what the profile still needs. */}
+                  {kind === "tool" && (row.status === "approved" || row.status === "pending") ? (
+                    <Link
+                      href={`/developer/tools/${row.id}/share`}
+                      className="inline-flex items-center gap-1.5 text-[14px] underline underline-offset-4 hover:text-muted"
+                    >
+                      <Share2 className="size-4 shrink-0" aria-hidden />
+                      {row.status === "approved" ? "Share your tool" : "Get ready to share"}
                     </Link>
                   ) : null}
 

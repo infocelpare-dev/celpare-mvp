@@ -496,7 +496,7 @@ export async function submitTool(
     submission is always a draft owned by the caller, and create_tool_draft is
     SECURITY INVOKER precisely so that it grants no way around that.
   */
-  const { error } = await supabase.rpc("create_tool_draft", {
+  const { data: newId, error } = await supabase.rpc("create_tool_draft", {
     p_slug: d.slug,
     p_name: d.name,
     p_tagline: blank(d.tagline),
@@ -557,6 +557,12 @@ export async function submitTool(
 
   revalidatePath("/developer/tools");
   revalidatePath("/developer");
+  /* Sent for review: on to the share page, which says what happens next, what
+     the profile still needs and what they will get to share once it is live. */
+  if (send && typeof newId === "string") {
+    after(() => emailToolSubmitted(user.email, "tool", newId));
+    redirect(`/developer/tools/${newId}/share?sent=1`);
+  }
   /* My Tools confirms by name. A redirect on its own leaves a person guessing
      which row is the one they just made, and whether it was saved or sent. */
   redirect(

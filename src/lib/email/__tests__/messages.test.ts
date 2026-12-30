@@ -60,6 +60,8 @@ describe("submissions", () => {
       assert.ok(e, d);
       assert.equal(e.kind, "tool_decision");
     }
+    const live = toolDecisionEmail("tool", "Cursor", "approve", null, "/tools/cursor", "/developer/tools/1/share")!;
+    assert.ok(live.text.includes("/developer/tools/1/share") && live.text.includes("/tools/cursor"));
     assert.equal(toolDecisionEmail("tool", "Cursor", "restore", null, null), null);
     const rejected = toolDecisionEmail("model", "M", "reject", "No docs", null)!;
     assert.ok(rejected.text.includes("No docs"));
